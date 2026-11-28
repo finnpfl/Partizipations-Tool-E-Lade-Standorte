@@ -28,6 +28,22 @@ ausgeführt.
 *Achtung!*: Hier sicherheitshalber auf `pip install flask` verzichten, da es sonst zu Komplikation in Bezug auf die Installation neuerer Versionen kommen kann.
 4. Anschließend kann der Server mit `flask --app app run --debug` gestartet werden. Zum Testen der Funktionsfähigkeit des Servers können folgende zwei URLs verwendet werden: `http://127.0.0.1:5000/` und `http://127.0.0.1:5000/health`
 
+## Datenbank
+
+Beim Start legt die App automatisch die SQLite-Datei `partizipation.db` im Projektordner an (`init_db()` in `db.py`). Sie steht in der `.gitignore` und wird nicht ins Repository übernommen. Mit der Umgebungsvariable `DB_PATH` lässt sich ein anderer Speicherort wählen.
+
+## Tests ausführen
+
+Die Tests nutzen `pytest`, das in `requirements-dev.txt` steht:
+
+```bash
+pip install -r requirements-dev.txt
+pytest                                         # alle Tests
+pytest tests/test_db.py::test_comment_length   # einzelner Test
+```
+
+Die Tests legen eine temporäre Test-Datenbank an und verändern die echte `partizipation.db` nicht.
+
 ## Datenquellen
 **Daten der Stadtteile** \
 Open Data Datenlizenz Deutschland – Namensnennung – Version 2.0 \

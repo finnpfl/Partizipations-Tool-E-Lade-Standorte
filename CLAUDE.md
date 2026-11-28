@@ -16,14 +16,19 @@ pip install -r requirements-dev.txt                  # zusätzlich GeoPandas, nu
 python scripts/prepare_data.py                       # aus dem Projektordner starten (relative Pfade)
 ```
 
-Tests gibt es noch nicht (kommen mit Issue #8: `pytest`, eigene Test-Datenbank, Befehl dann hier eintragen).
+```bash
+pytest                                               # alle Tests (pytest steht in requirements-dev.txt)
+pytest tests/test_db.py::test_comment_length         # einzelner Test
+```
+
+Tests laufen nie gegen `partizipation.db`: `tests/conftest.py` setzt `DB_PATH` vor jedem Import von `app` auf eine Temp-Datei (nötig, weil `app.py` beim Import `init_db()` aufruft). Einzeltests nutzen zusätzlich das Fixture `conn` mit `tmp_path`. Der Ausbau der Tests (API, Datenschutz) folgt mit Issue #8.
 
 ## Architektur
 
 Zwei getrennte Welten mit unterschiedlichen Abhängigkeiten:
 
 1. **Datenaufbereitung (lokal, GeoPandas)** – `scripts/prepare_data.py` liest Rohdaten aus `data/raw/` (nicht im Repo) und schreibt `data/area_boundary.geojson`, `data/grid_250m.geojson`, `data/stations.geojson` (alle WGS84). Ablauf: Stadtteilgrenze filtern (`STTLNAME == "Sossenheim"`) → BNetzA-Ladesäulen laden (nur Status „In Betrieb“) → auf Grenze clippen → 250-m-Raster in EPSG:3035 erzeugen (nur Zellen, die die Grenze schneiden) → Stationen per `sjoin` einer Zelle zuordnen. Die Ergebnis-GeoJSONs sind eingecheckt; das Skript muss nur bei neuen Rohdaten laufen (Dateinamen/Stand als Konstanten oben im Skript).
-2. **Web-App (Flask, `app.py`)** – benötigt nur `requirements.txt`. GeoPandas gehört **nicht** in `requirements.txt` (Speicherlimit 512 MiB auf dem Server); die App liest nur die fertigen GeoJSONs und ruft zur Laufzeit keine externen Dienste auf (Allowlist für ausgehende Verbindungen auf PythonAnywhere).
+2. **Web-App (Flask, `app.py`)** – benötigt nur `requirements.txt`. `db.py` enthält Schema, erlaubte Werte (`EV_STATUS`, `PARKING`, `SITE_TYPES`), `get_connection()` (aktiviert `PRAGMA foreign_keys` je Verbindung) und `init_db()`, das `app.py` beim Import aufruft. Die Datenbank liegt in `partizipation.db` im Projektordner, überschreibbar per Umgebungsvariable `DB_PATH`. GeoPandas gehört **nicht** in `requirements.txt` (Speicherlimit 512 MiB auf dem Server); die App liest nur die fertigen GeoJSONs und ruft zur Laufzeit keine externen Dienste auf (Allowlist für ausgehende Verbindungen auf PythonAnywhere).
 
 **Zellen-IDs** folgen der INSPIRE-Konvention `CRS3035RES250mN{y}E{x}` (linke untere Ecke in EPSG:3035-Metern); zusätzlich `parent_500m` (`CRS3035RES500mN…E…`) für eine gröbere Aggregation. `cell_id` ist der Schlüssel, der Raster, Ladesäulen und später die Wünsche verbindet.
 
