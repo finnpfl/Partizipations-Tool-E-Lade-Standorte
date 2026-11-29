@@ -164,3 +164,28 @@ def test_app_import_uses_temporary_database():
     assert Path(db.DB_PATH).parent != PROJECT_DIR
     assert Path(db.DB_PATH).exists()
     assert project_db.exists() == existed_before
+
+
+# --- save_response (Transaktion) ---------------------------------------------
+
+def count_rows(conn, table):
+    return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+
+
+def test_save_response_saves_response_and_wishes(conn):
+    wishes = [{"cell_id": CELL, "site_type": "street"},
+              {"cell_id": "CRS3035RES250mN3000750E4217250", "site_type": "garage"}]
+    db.save_response(conn, CELL, "owns_ev", "none_street", None, wishes)
+    assert count_rows(conn, "responses") == 1
+    assert count_rows(conn, "wishes") == 2
+
+
+def test_save_response_rolls_back_on_error(conn):
+    # Der zweite Wunsch verletzt die CHECK-Klausel. Ohne Transaktion bliebe die
+    # Antwort mit nur einem Wunsch in der Datenbank zurück.
+    wishes = [{"cell_id": CELL, "site_type": "street"},
+              {"cell_id": CELL, "site_type": "ungueltig"}]
+    with pytest.raises(sqlite3.IntegrityError):
+        db.save_response(conn, CELL, "owns_ev", "none_street", None, wishes)
+    assert count_rows(conn, "responses") == 0
+    assert count_rows(conn, "wishes") == 0
