@@ -32,6 +32,27 @@ ausgeführt.
 
 Beim Start legt die App automatisch die SQLite-Datei `partizipation.db` im Projektordner an (`init_db()` in `db.py`). Sie steht in der `.gitignore` und wird nicht ins Repository übernommen. Mit der Umgebungsvariable `DB_PATH` lässt sich ein anderer Speicherort wählen.
 
+## API
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| `POST` | `/api/responses` | Antwort mit 1–3 Wunschzellen speichern → `201` bzw. `400` mit `{"error": "…"}` (deutsche Meldung) |
+| `GET` | `/api/cells` | Anzahl der Wünsche je Rasterzelle als GeoJSON. Zellen mit weniger als 3 Antworten und Admin-Antworten sind nicht enthalten |
+
+Beispiel mit `curl` (Server läuft lokal):
+
+```bash
+curl -i -X POST http://127.0.0.1:5000/api/responses \
+  -H 'Content-Type: application/json' \
+  -d '{"home_cell": "CRS3035RES250mN3000500E4217250", "ev_status": "owns_ev",
+       "parking": "none_street", "comment": "optional, max. 280 Zeichen",
+       "wishes": [{"cell_id": "CRS3035RES250mN3000500E4217250", "site_type": "street"}]}'
+
+curl http://127.0.0.1:5000/api/cells
+```
+
+Erlaubte Werte für `ev_status`, `parking` und `site_type` stehen in `db.py`. Anfragen über 16 KiB werden mit `413` abgelehnt. Kommentare werden nie öffentlich ausgeliefert.
+
 ## Tests ausführen
 
 Die Tests nutzen `pytest`, das in `requirements-dev.txt` steht:

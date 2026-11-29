@@ -21,7 +21,7 @@ pytest                                               # alle Tests (pytest steht 
 pytest tests/test_db.py::test_comment_length         # einzelner Test
 ```
 
-Tests laufen nie gegen `partizipation.db`: `tests/conftest.py` setzt `DB_PATH` vor jedem Import von `app` auf eine Temp-Datei (nötig, weil `app.py` beim Import `init_db()` aufruft). Einzeltests nutzen zusätzlich das Fixture `conn` mit `tmp_path`. Der Ausbau der Tests (API, Datenschutz) folgt mit Issue #8.
+Tests laufen nie gegen `partizipation.db`: `tests/conftest.py` setzt `DB_PATH` vor jedem Import von `app` auf eine Temp-Datei (nötig, weil `app.py` beim Import `init_db()` aufruft). Einzeltests nutzen zusätzlich das Fixture `conn` mit `tmp_path`. API-Tests (`tests/test_api.py`) nutzen den Flask-Test-Client; das Fixture `client` setzt `app.config["DB_PATH"]` je Test auf eine frische Datenbank in `tmp_path`.
 
 ## Architektur
 

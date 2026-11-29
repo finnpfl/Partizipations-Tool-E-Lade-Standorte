@@ -69,3 +69,28 @@ def init_db(db_path=DB_PATH):
         conn.executescript(SCHEMA)
     finally:
         conn.close()
+
+
+def save_response(conn, home_cell, ev_status, parking, comment, wishes):
+    """Speichert eine Antwort samt Wünschen in EINER Transaktion.
+
+    Erwartet bereits geprüfte Werte (Validierung in app.py). `wishes` ist eine
+    Liste von dicts mit den Schlüsseln "cell_id" und "site_type".
+    is_admin wird bewusst nicht gesetzt: Es gilt der Default 0.
+    """
+    # "with conn:" bündelt alle INSERTs zu einer Transaktion: Läuft der Block
+    # fehlerfrei durch, wird gespeichert (commit). Wirft ein INSERT einen
+    # Fehler, wird ALLES zurückgenommen (rollback) – es bleibt keine Antwort
+    # ohne ihre Wünsche zurück. Die Verbindung schließt "with conn:" nicht.
+    with conn:
+        cursor = conn.execute(
+            "INSERT INTO responses (home_cell, ev_status, parking, comment) "
+            "VALUES (?, ?, ?, ?)",
+            (home_cell, ev_status, parking, comment),
+        )
+        response_id = cursor.lastrowid  # ID der gerade eingefügten Antwort
+        for wish in wishes:
+            conn.execute(
+                "INSERT INTO wishes (response_id, cell_id, site_type) VALUES (?, ?, ?)",
+                (response_id, wish["cell_id"], wish["site_type"]),
+            )
