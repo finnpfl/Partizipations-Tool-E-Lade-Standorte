@@ -79,14 +79,36 @@ Regeln:
 - Auf dem Server wird nie Code bearbeitet, nur `git pull`. So ist `main` auf GitHub immer der Stand, der live ist.
 - Nach jedem Update kurz `/` und `/health` aufrufen (Smoke-Test).
 
-## 5. Umgebungsvariablen (Ausblick auf #7)
+## 5. Umgebungsvariablen und Admin-Schlüssel (#7)
 
-Geheimnisse wie der Admin-Schlüssel gehören nicht ins Repo. Auf PythonAnywhere gibt es zwei übliche Wege:
+Geheimnisse wie der Admin-Schlüssel gehören nicht ins Repo. Auf dem Server wird `ADMIN_KEY` in der **WSGI-Datei** gesetzt. Sie liegt unter `/var/www/` und nicht im Repo. Die Zeile muss **vor** `from app import app` stehen, denn die App liest den Schlüssel beim Import:
 
-- in der WSGI-Datei vor dem Import setzen: `os.environ['ADMIN_KEY'] = '...'` (die WSGI-Datei liegt nicht im Repo), oder
-- eine `.env`-Datei im Projektordner anlegen (steht in der `.gitignore`) und sie in der WSGI-Datei mit `python-dotenv` laden.
+```python
+import os
+import sys
 
-Die Entscheidung fällt in #7.
+os.environ['ADMIN_KEY'] = 'hier-den-langen-zufallswert-eintragen'
+
+path = '/home/partizipationladesaeule/Partizipations-Tool-E-Lade-Standorte'
+if path not in sys.path:
+    sys.path.insert(0, path)
+
+from app import app as application
+```
+
+- Zufallswert erzeugen: `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Für den Server einen anderen Wert nehmen als lokal und ihn im Passwortmanager ablegen.
+- Ohne die Zeile (oder mit leerem Wert) ist der Admin-Weg abgeschaltet. Anfragen mit dem Header `X-Admin-Key` bekommen dann `403`.
+- Nach einer Änderung an der WSGI-Datei auf **Reload** klicken.
+- Lokal steht der Schlüssel in `.env` (Vorlage: `.env.example`). `flask run` liest sie über `python-dotenv`, das nur in `requirements-dev.txt` steht und auf dem Server nicht nötig ist.
+
+### Rate-Limit
+
+`POST /api/responses` erlaubt 20 Anfragen pro Stunde je Client (Flask-Limiter, Zähler nur im Arbeitsspeicher).
+
+- Die Client-IP kommt aus dem Header `X-Real-IP`, den der Load-Balancer von PythonAnywhere setzt ([Hilfeseite](https://help.pythonanywhere.com/pages/WebAppClientIPAddresses)). `remote_addr` wäre dort die IP des Load-Balancers.
+- Gespeichert wird nur ein Hash der IP mit einem Zufallswert, der bei jedem Start neu entsteht.
+- Jeder **Reload** setzt alle Zähler zurück.
+- Der Zähler funktioniert nur mit **einem** Web-Worker (Free-Tier). Bei mehreren Prozessen hätte jeder seinen eigenen Zähler, dann wäre ein gemeinsamer Speicher nötig, z. B. Redis.
 
 ## 6. Grenzen des kostenlosen Tarifs
 

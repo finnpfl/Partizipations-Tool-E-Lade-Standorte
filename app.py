@@ -1,7 +1,12 @@
+import hashlib
+import hmac
 import json
+import os
+import secrets
 from pathlib import Path
 
 from flask import Flask, request
+from flask_limiter import Limiter
 
 import db
 from db import init_db
@@ -98,6 +103,71 @@ app.config["DB_PATH"] = db.DB_PATH
 # Anfragen über 16 KiB lehnt Flask mit 413 ab (eine gültige Antwort hat < 1 KiB).
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 
+
+# --- Admin-Schlüssel (Issue #7) ---------------------------------------------
+
+ADMIN_HEADER = "X-Admin-Key"
+
+
+def read_admin_key(environ):
+    """Liest ADMIN_KEY aus den Umgebungsvariablen; fehlt er oder ist er leer → None.
+
+    Es gibt bewusst keinen Standardwert: Ohne gesetzten Schlüssel ist der
+    Admin-Weg komplett abgeschaltet.
+    """
+    value = environ.get("ADMIN_KEY", "").strip()
+    return value or None
+
+
+app.config["ADMIN_KEY"] = read_admin_key(os.environ)
+
+
+def admin_key_status():
+    """Prüft den Header X-Admin-Key: "none" (kein Header), "valid" oder "invalid"."""
+    sent = request.headers.get(ADMIN_HEADER)
+    if sent is None:
+        return "none"
+    configured = app.config["ADMIN_KEY"]
+    if not configured:
+        return "invalid"  # Admin-Weg deaktiviert
+    # compare_digest braucht immer gleich lang, egal an welcher Stelle sich
+    # die Werte unterscheiden. Bei "==" könnte man an der Antwortzeit ablesen,
+    # wie viele Zeichen schon stimmen (Timing-Angriff).
+    if hmac.compare_digest(sent.encode(), configured.encode()):
+        return "valid"
+    return "invalid"
+
+
+def is_admin_request():
+    return admin_key_status() == "valid"
+
+
+# --- Rate-Limit (Issue #7) ---------------------------------------------------
+
+# 20 statt 10 pro Stunde: Mobilfunk-IPs werden oft von vielen Nutzer:innen
+# geteilt (Carrier-Grade NAT), und fehlerhafte Versuche zählen mit.
+RATE_LIMIT = "20 per hour"
+
+# Zufälliger Schlüssel, neu bei jedem Start und nirgends gespeichert.
+_RATE_LIMIT_SALT = secrets.token_bytes(32)
+
+
+def rate_limit_key():
+    """Kennung des Clients für das Rate-Limit – ein Hash, nie die IP selbst."""
+    # Auf PythonAnywhere steht die echte Client-IP im Header X-Real-IP, den
+    # der Load-Balancer setzt; remote_addr wäre dort der Load-Balancer selbst.
+    ip = request.headers.get("X-Real-IP") or request.remote_addr or ""
+    # Datenschutz: Statt der IP merkt sich der Zähler nur einen Hash. Ohne
+    # den Salt (der nur im Arbeitsspeicher liegt) lässt er sich nicht auf
+    # die IP zurückführen – auch nicht im Log von Flask-Limiter.
+    return hmac.new(_RATE_LIMIT_SALT, ip.encode(), hashlib.sha256).hexdigest()
+
+
+# Zähler nur im Arbeitsspeicher ("memory://"), nie in der Datenbank. Er geht
+# bei jedem Reload verloren, und mehrere Prozesse hätten je einen eigenen
+# Zähler. Auf PythonAnywhere (Free-Tier) läuft nur ein Web-Worker – das passt.
+limiter = Limiter(key_func=rate_limit_key, app=app, storage_uri="memory://")
+
 # Legt die Datenbank beim Start an, falls sie fehlt (läuft beim Import,
 # also auch unter der WSGI-Datei auf PythonAnywhere).
 init_db()
@@ -118,8 +188,22 @@ def request_too_large(error):
     return {"error": "Die Anfrage ist zu groß."}, 413
 
 
+@app.errorhandler(429)
+def too_many_requests(error):
+    return {"error": "Zu viele Anfragen. Bitte versuchen Sie es später erneut."}, 429
+
+
 @app.post("/api/responses")
+# Admin-Anfragen mit korrektem Schlüssel sind vom Limit ausgenommen. Alle
+# anderen zählen – auch fehlerhafte und solche mit falschem Schlüssel.
+@limiter.limit(RATE_LIMIT, exempt_when=is_admin_request)
 def create_response():
+    admin_status = admin_key_status()
+    if admin_status == "invalid":
+        # Nichts speichern: Ein Tippfehler im Schlüssel soll nicht als echte
+        # Antwort in den Daten landen.
+        return {"error": "Ungültiger Admin-Schlüssel."}, 403
+
     # silent=True: Bei kaputtem JSON None statt Fehlerseite – validate_response
     # liefert dann die passende Meldung.
     data = request.get_json(silent=True)
@@ -136,7 +220,7 @@ def create_response():
     conn = db.get_connection(app.config["DB_PATH"])
     try:
         db.save_response(conn, data["home_cell"], data["ev_status"], data["parking"],
-                         comment, wishes)
+                         comment, wishes, is_admin=(admin_status == "valid"))
     finally:
         conn.close()
 
