@@ -10,27 +10,6 @@ import db
 EXAMPLE_CELL = "CRS3035RES250mN3000500E4217250"  # Beispielzelle aus grid_250m.geojson
 
 
-@pytest.fixture
-def db_path(tmp_path):
-    """Pfad zu einer frischen, leeren Test-Datenbank für jeden einzelnen Test."""
-    path = tmp_path / "api.db"
-    db.init_db(path)
-    return path
-
-
-@pytest.fixture
-def client(db_path):
-    """Test-Client, der in die Test-Datenbank schreibt statt in partizipation.db.
-
-    Über app_module.app (nicht per `from app import app`), damit der Test mit
-    importlib.reload unten kein veraltetes Flask-Objekt hinterlässt.
-    """
-    flask_app = app_module.app
-    flask_app.config["TESTING"] = True
-    flask_app.config["DB_PATH"] = db_path
-    return flask_app.test_client()
-
-
 # --- Raster und Konfiguration -------------------------------------------------
 
 def test_grid_is_loaded():
