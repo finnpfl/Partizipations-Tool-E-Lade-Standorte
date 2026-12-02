@@ -189,3 +189,11 @@ def test_save_response_rolls_back_on_error(conn):
         db.save_response(conn, CELL, "owns_ev", "none_street", None, wishes)
     assert count_rows(conn, "responses") == 0
     assert count_rows(conn, "wishes") == 0
+
+
+def test_save_response_admin_flag(conn):
+    wishes = [{"cell_id": CELL, "site_type": "street"}]
+    db.save_response(conn, CELL, "owns_ev", "none_street", None, wishes)
+    db.save_response(conn, CELL, "owns_ev", "none_street", None, wishes, is_admin=True)
+    values = [row["is_admin"] for row in conn.execute("SELECT is_admin FROM responses ORDER BY id")]
+    assert values == [0, 1]

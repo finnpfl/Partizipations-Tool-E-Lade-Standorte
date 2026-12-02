@@ -36,7 +36,7 @@ Beim Start legt die App automatisch die SQLite-Datei `partizipation.db` im Proje
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| `POST` | `/api/responses` | Antwort mit 1–3 Wunschzellen speichern → `201` bzw. `400` mit `{"error": "…"}` (deutsche Meldung) |
+| `POST` | `/api/responses` | Antwort mit 1–3 Wunschzellen speichern → `201` bzw. `400` mit `{"error": "…"}` (deutsche Meldung). Höchstens 20 Anfragen pro Stunde je Client, danach `429` |
 | `GET` | `/api/cells` | Anzahl der Wünsche je Rasterzelle als GeoJSON. Zellen mit weniger als 3 Antworten und Admin-Antworten sind nicht enthalten |
 
 Beispiel mit `curl` (Server läuft lokal):
@@ -52,6 +52,21 @@ curl http://127.0.0.1:5000/api/cells
 ```
 
 Erlaubte Werte für `ev_status`, `parking` und `site_type` stehen in `db.py`. Anfragen über 16 KiB werden mit `413` abgelehnt. Kommentare werden nie öffentlich ausgeliefert.
+
+### Admin-Testantworten
+
+Mit dem Header `X-Admin-Key` lassen sich Testantworten absenden. Sie werden mit `is_admin = 1` gespeichert, unterliegen nicht dem Rate-Limit und erscheinen in keiner öffentlichen Auswertung. Ein falscher Schlüssel ergibt `403`, und es wird nichts gespeichert.
+
+```bash
+cp .env.example .env    # dann ADMIN_KEY in .env eintragen, flask run liest sie automatisch
+curl -i -X POST http://127.0.0.1:5000/api/responses \
+  -H 'Content-Type: application/json' -H 'X-Admin-Key: <dein-schlüssel>' \
+  -d '{"home_cell": "CRS3035RES250mN3000500E4217250", "ev_status": "owns_ev",
+       "parking": "none_street",
+       "wishes": [{"cell_id": "CRS3035RES250mN3000500E4217250", "site_type": "street"}]}'
+```
+
+Ist `ADMIN_KEY` nicht gesetzt oder leer, ist der Admin-Weg abgeschaltet. Auf dem Server wird der Schlüssel in der WSGI-Datei gesetzt (siehe `docs/deployment.md`).
 
 ## Tests ausführen
 

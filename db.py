@@ -71,12 +71,13 @@ def init_db(db_path=DB_PATH):
         conn.close()
 
 
-def save_response(conn, home_cell, ev_status, parking, comment, wishes):
+def save_response(conn, home_cell, ev_status, parking, comment, wishes, is_admin=False):
     """Speichert eine Antwort samt Wünschen in EINER Transaktion.
 
     Erwartet bereits geprüfte Werte (Validierung in app.py). `wishes` ist eine
     Liste von dicts mit den Schlüsseln "cell_id" und "site_type".
-    is_admin wird bewusst nicht gesetzt: Es gilt der Default 0.
+    is_admin=True markiert Testantworten des Betreibers (Issue #7); sie
+    erscheinen in keiner öffentlichen Auswertung.
     """
     # "with conn:" bündelt alle INSERTs zu einer Transaktion: Läuft der Block
     # fehlerfrei durch, wird gespeichert (commit). Wirft ein INSERT einen
@@ -84,9 +85,9 @@ def save_response(conn, home_cell, ev_status, parking, comment, wishes):
     # ohne ihre Wünsche zurück. Die Verbindung schließt "with conn:" nicht.
     with conn:
         cursor = conn.execute(
-            "INSERT INTO responses (home_cell, ev_status, parking, comment) "
-            "VALUES (?, ?, ?, ?)",
-            (home_cell, ev_status, parking, comment),
+            "INSERT INTO responses (home_cell, ev_status, parking, comment, is_admin) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (home_cell, ev_status, parking, comment, int(is_admin)),
         )
         response_id = cursor.lastrowid  # ID der gerade eingefügten Antwort
         for wish in wishes:
