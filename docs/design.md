@@ -49,9 +49,9 @@ Die Erfolgsmeldung erscheint erst, wenn der Server die Antwort wirklich gespeich
 
 ## Farben
 
-Eine Blau-Palette in fünf Stufen: `#021024` (Nachtblau), `#052659` (Marineblau), `#5483B3` (Mittelblau), `#7DA0CA` (Graublau), `#C1E8FF` (Hellblau). Blau steht für alles Bestehende und für Aktionen: Nachtblau für Text, Marineblau für Buttons und Ladesäulen, Mittelblau für Kanten, Hellblau für Flächen, Graublau für die Ladesäulen-Zellen im Print-Motiv. Dazu kommt Orange (`#b4500a`) als einzige warme Farbe: Es gehört dem Wunsch der Teilnehmenden. Die Oberfläche ist überwiegend `surface`, `surface-raised` und `ink`.
+Eine Blau-Palette in fünf Stufen: `#021024` (Nachtblau), `#052659` (Marineblau), `#5483B3` (Mittelblau), `#7DA0CA` (Graublau), `#C1E8FF` (Hellblau). Blau steht für alles Bestehende und für Aktionen: Nachtblau für Text, Marineblau für Buttons und Ladesäulen, ein abgedunkeltes Mittelblau für Kanten, Hellblau für Flächen, Graublau für die Ladesäulen-Zellen auf der Karte und im Print-Motiv. Dazu kommt Orange (`#b4500a`) als einzige warme Farbe: Es gehört dem Wunsch der Teilnehmenden. Die Oberfläche ist überwiegend `surface`, `surface-raised` und `ink`.
 
-Vier Werte sind abgeleitet, weil die Palette keinen passenden Ton hat: `surface`, `ink-muted` (Mittelblau erreicht als Text nur 4,0:1), `line` und der gesperrte Button. `danger` bleibt rot, denn Fehler brauchen ein eigenes Signal.
+Fünf Werte sind abgeleitet, weil die Palette keinen passenden Ton hat: `surface`, `ink-muted` (Mittelblau erreicht als Text nur 4,0:1), `line`, `grid` (Mittelblau erreicht auf der grauen Karte nur 2,9:1) und der gesperrte Button. `danger` bleibt rot, denn Fehler brauchen ein eigenes Signal.
 
 | Token | Rolle | Regel |
 | --- | --- | --- |
@@ -63,30 +63,31 @@ Vier Werte sind abgeleitet, weil die Palette keinen passenden Ton hat: `surface`
 | `line` | Trennlinien | Nie für Text, nie auf der Karte, nie als Feldrahmen |
 | `grid` | Rasterkanten auf der Karte, Rahmen von Eingabefeldern | Mindestens 3:1 zum Grund |
 | `brand` | Buttons, Links, Fokus, Ladesäulen-Marker | Weißer Text darauf |
-| `brand-tint` | Zellen mit Ladesäule, Hinweise, gewählte Radio-Zeile | Fläche, kein Text in `brand-tint` |
+| `brand-tint` | Hinweise, gewählte Radio-Zeile | Fläche, kein Text in `brand-tint`, nicht auf der Karte |
+| `station-fill` | Zellen mit Ladesäule | Nur auf der Karte und in der Legende, kein Text darauf |
 | `accent` | Wunschzellen, ein Aufruf pro Medium | Weißer Text darauf, sparsam |
 | `accent-tint` | Zelle beim Antippen, Wunsch-Hinweis | Vorstufe zu `accent` |
 | `danger` | Fehlermeldungen | Nur Text und Feldrahmen |
 
-**Kein Dunkelmodus in Version 1.** Die OpenStreetMap-Kacheln sind hell. Ein dunkles Sheet über einer hellen Karte würde springen und blenden. Die Seite setzt deshalb `color-scheme: light`. Stattdessen reagiert sie auf „Mehr Kontrast“ und „Transparenz reduzieren“ (siehe Barrierefreiheit).
+**Kein Dunkelmodus in Version 1.** Die Kacheln von basemap.de (Web Raster Grau) sind hell. Ein dunkles Sheet über einer hellen Karte würde springen und blenden. Die Seite setzt deshalb `color-scheme: light`. Stattdessen reagiert sie auf „Mehr Kontrast“ und „Transparenz reduzieren“ (siehe Barrierefreiheit).
 
 ## Die Karte
 
-Die Karte zeigt das INSPIRE-Raster (250 m) über einer OpenStreetMap-Hintergrundkarte. Sie füllt den ganzen Bildschirm (`100dvh`, damit die Safari-Leiste auf dem iPhone nichts abschneidet).
+Die Karte zeigt das INSPIRE-Raster (250 m) über der Hintergrundkarte **basemap.de Web Raster Grau** des Bundesamts für Kartographie und Geodäsie (BKG, Zoomstufen bis 19). In der Graufassung sind Blau und Orange der Zellen die einzigen Farben. Die Karte füllt den ganzen Bildschirm und reicht mit `viewport-fit=cover` bis unter die Statusleiste des iPhones, ohne Streifen in der Seitenfarbe. Nur Knöpfe, Hinweis, Legende und Quellen rücken um den sicheren Bereich (`env(safe-area-inset-*)`) nach innen.
 
 ### Zellzustände
 
-Jede Zelle hat einen Grundzustand. Die Zustände unterscheiden sich in **Helligkeit und Form**, nicht nur im Farbton, damit sie auch bei Farbschwäche lesbar bleiben. Von hell nach dunkel: Quadrat, Ladesäule, angetippt, Wunsch. Karte (87 % Leuchtdichte), Ladesäulen-Zelle (76 %) und angetippte Zelle (61 %) liegen nah beieinander, deshalb tragen dort Punkt und gestrichelter Rand die Unterscheidung.
+Jede Zelle hat einen Grundzustand. Die Zustände unterscheiden sich in **Helligkeit und Form**, nicht nur im Farbton, damit sie auch bei Farbschwäche lesbar bleiben. Die Karte selbst ist zweistufig: Siedlungsflächen `#dddddd` (72 % Leuchtdichte), Straßen und Freiflächen weiß (100 %). Die Füllungen von hell nach dunkel: angetippt (61 %), Ladesäule (34 %), Wunsch (16 %). Die Ladesäulen-Zelle hebt sich mit 2,0:1 von den Siedlungsflächen ab (2,7:1 zu Weiß). Die angetippte Zelle tut das kaum (1,16:1), deshalb trägt dort der gestrichelte Rand die Unterscheidung. Zwischen den Füllungen liegen 1,7:1 (angetippt/Ladesäule) und 1,9:1 (Ladesäule/Wunsch); Punkt, gestrichelter Rand und Nummer unterscheiden zusätzlich.
 
 | Zustand | Füllung (Leuchtdichte) | Formmerkmal |
 | --- | --- | --- |
-| Neutral | keine (Karte, 87 %) | 1px-Rand in `grid` |
-| Ladesäule vorhanden | `brand-tint` (76 %) | Runder Punkt in `brand` mit weißem Ring, 12px |
+| Neutral | keine (Karte, 72–100 %) | 1,5px-Rand in `grid` |
+| Ladesäule vorhanden | `station-fill` (34 %) | Runder Punkt in `brand` mit weißem Ring, 12px (`brand` auf `station-fill` 5,4:1) |
 | Angetippt (Finger liegt auf) | `accent-tint` (61 %) | 2px-Rand in `accent`, gestrichelt |
 | Wohnzelle | keine | 3px-Rand in `ink`, durchgezogen |
 | Wunschzelle | `accent` (16 %) | Weiße Nummer 1, 2 oder 3 in der Mitte, 1px-Rand in Weiß |
 
-Hinweis: Wasserflächen der OSM-Karte (`#aad3df`) sind ähnlich hell wie `brand-tint`. Bei Zellen über der Nidda unterscheidet nur der Punkt.
+Hinweis: Zwei benachbarte Ladesäulen-Zellen trennt nur die Rasterkante mit 1,7:1 (`grid` auf `station-fill`). Die Zellen bleiben trotzdem als Block erkennbar, und jede trägt ihren eigenen Punkt.
 
 ### Kombinationen
 
@@ -94,7 +95,7 @@ Eine Zelle kann zwei Rollen haben. Dann gilt:
 
 - **Wunsch + Ladesäule:** Füllung `accent`, der Ladesäulen-Punkt bleibt sichtbar (oben rechts in der Zelle statt in der Mitte, damit er die Nummer nicht verdeckt).
 - **Wohnort + Wunsch:** Füllung `accent` mit Nummer, darüber der 3px-Rand in `ink`. Damit der Rand sich klar abhebt (`ink` auf `accent` nur 3,7:1), liegt zwischen beiden ein 2px-Rand in Weiß. Technisch: die Wohnzelle als eigene Ebene über den Wunschzellen.
-- **Wohnort + Ladesäule:** Füllung `brand-tint`, Punkt, 3px-Rand in `ink`.
+- **Wohnort + Ladesäule:** Füllung `station-fill`, Punkt, 3px-Rand in `ink` (7,0:1 zur Füllung).
 
 ### Antippen
 
@@ -105,7 +106,7 @@ Eine Zelle kann zwei Rollen haben. Dann gilt:
 
 ### Legende und Quellen
 
-Unten links steht immer eine kleine Legende auf `surface-glass` mit genau diesen fünf Zuständen, jeweils als Mini-Zelle mit Text. Die Quellenangaben (OpenStreetMap, Stadt Frankfurt DL-DE BY 2.0, Bundesnetzagentur CC BY 4.0) stehen in `caption` unten rechts. Legende und Quellen halten denselben Abstand zum Kartenrand (`space-3`) und rücken mit dem Sheet nach oben.
+Unten links steht immer eine kleine Legende auf `surface-glass` mit genau diesen fünf Zuständen, jeweils als Mini-Zelle mit Text. Die Quellenangaben (basemap.de © GeoBasis-DE / BKG CC BY 4.0, Stadt Frankfurt DL-DE BY 2.0, Bundesnetzagentur CC BY 4.0) stehen in `caption` unten rechts: am Handy kurz („© GeoBasis-DE/BKG · Stadt Frankfurt · BNetzA“, jeweils verlinkt), ab 768px in der langen Fassung. Die vollständigen Angaben stehen auf der Seite Impressum/Quellen (#12). Legende und Quellen halten denselben Abstand zum Kartenrand (`space-3`) und rücken mit dem Sheet nach oben.
 
 ## Layout
 
@@ -143,7 +144,7 @@ Das Sheet hat drei Rastpunkte:
 - **Griff:** 36 × 5px, `line`, oben mittig. Die Antippfläche um den Griff ist 44px hoch. Tippen auf den Griff wechselt zum nächsten Rastpunkt (für alle, die nicht ziehen wollen oder können).
 - **Ziehen folgt dem Finger 1:1** und merkt sich, wo gegriffen wurde. Die Karte bleibt währenddessen bedienbar.
 - **Loslassen:** Aus der Geschwindigkeit wird der Endpunkt hochgerechnet (`Endpunkt = Position + (v / 1000) · 0,998 / (1 − 0,998)`). Das Sheet rastet am Punkt, der dem hochgerechneten Endpunkt am nächsten liegt. Ein kurzer Wisch nach oben reicht also, um das Sheet ganz zu öffnen.
-- **Feder statt fester Dauer:** Das Sheet läuft mit der Geschwindigkeit des Fingers weiter (Dämpfung 0,8, Ansprechzeit 0,3 s). Ohne vorangegangenen Wisch, etwa beim Schrittwechsel, ohne Überschwingen (Dämpfung 1,0, Ansprechzeit 0,35 s).
+- **Feder statt fester Dauer (nach dem Go-Live):** Das Sheet läuft mit der Geschwindigkeit des Fingers weiter (Dämpfung 0,8, Ansprechzeit 0,3 s). Ohne vorangegangenen Wisch, etwa beim Schrittwechsel, ohne Überschwingen (Dämpfung 1,0, Ansprechzeit 0,35 s).
 - **Unterbrechbar:** Wer das Sheet während der Bewegung greift, hält es an der aktuellen Stelle fest. Jede neue Bewegung startet am aktuellen Wert, nie am Ziel.
 - **Weicher Anschlag:** Über den obersten Rastpunkt hinaus folgt das Sheet nur noch gebremst und federt zurück.
 - **Gleicher Weg hin und zurück:** Das Sheet kommt von unten und geht nach unten. Der nächste Schritt schiebt sich von rechts herein, „Zurück“ schiebt ihn nach rechts hinaus.
@@ -203,12 +204,12 @@ Für Flyer, Plakat und QR-Anhänger:
 ## Barrierefreiheit
 
 - **Text** erreicht mindestens 4,5:1 auf seinem Grund. Die Werte stehen in den Token-Notizen.
-- **Bedienbare Flächen und Kartenkanten** erreichen mindestens 3:1 zur Umgebung. Deshalb ist die Rasterkante jetzt `grid` statt `line` (`line` erreicht auf der Karte nur 1,4:1).
+- **Bedienbare Flächen und Kartenkanten** erreichen mindestens 3:1 zur Umgebung. Deshalb ist die Rasterkante jetzt `grid` statt `line` (`line` erreicht auf der grauen Karte nur 1,0:1). `grid` erreicht 3,4:1 zu den grauen Siedlungsflächen und 4,6:1 zu Weiß.
 - **Antippflächen mindestens 44 × 44px** (`touch-min`). Das gilt auch für Chips, Radio-Zeilen, den Sheet-Griff und „Entfernen“-Links. Zwischen zwei Antippflächen mindestens 8px.
 - **Nie Farbe allein:** Wunschzellen tragen Nummern, die Wohnzelle hat einen dicken Rand, Ladesäulen-Zellen einen Punkt, angetippte Zellen einen gestrichelten Rand. Die Legende benennt jeden Zustand.
 - **Fokusrahmen:** 2px in `brand` mit 2px Abstand (`outline-offset`), sichtbar für alle bedienbaren Elemente, auch auf dem marineblauen Button.
 - **Fehlermeldungen** stehen als Text beim betroffenen Feld, nicht nur als roter Rand. Sie erscheinen beim Verlassen des Felds bzw. beim Tippen auf den Haupt-Button, nicht schon beim ersten Tastendruck.
-- **Tastatur und Screenreader:** Die Karte bekommt einen Tastaturmodus: Pfeiltasten bewegen einen Fokusrahmen von Zelle zu Zelle, Enter wählt. Die Zelle wird mit ihrem Zustand angesagt („Ladesäule vorhanden“, „Wunsch 2“). Ohne diesen Modus wäre die Befragung für Menschen ohne Maus oder Touch nicht nutzbar. *(Offen: wie man eine Zelle ohne Kartenbild verständlich benennt, z. B. über eine nahe Straße aus den Rasterdaten.)*
+- **Tastatur und Screenreader (nach dem Go-Live):** Die Karte bekommt einen Tastaturmodus: Pfeiltasten bewegen einen Fokusrahmen von Zelle zu Zelle, Enter wählt. Die Zelle wird mit ihrem Zustand angesagt („Ladesäule vorhanden“, „Wunsch 2“). Ohne diesen Modus wäre die Befragung für Menschen ohne Maus oder Touch nicht nutzbar. *(Offen: wie man eine Zelle ohne Kartenbild verständlich benennt, z. B. über eine nahe Straße aus den Rasterdaten.)*
 - **Weniger Bewegung** (`prefers-reduced-motion: reduce`): Sheet und Schrittwechsel blenden in 150 ms über statt zu schieben. Kein Federn, kein Überschwingen. Die Rückmeldung beim Antippen bleibt, als Farbwechsel ohne Skalierung.
 - **Transparenz reduzieren** (`prefers-reduced-transparency: reduce`): `surface-glass` wird deckend, kein Weichzeichner.
 - **Mehr Kontrast** (`prefers-contrast: more`): `ink-muted` wird `ink`, `line` wird `grid`, Sheet und Legende bekommen einen 1px-Rand in `ink`.
@@ -231,10 +232,11 @@ Die Tokens werden als CSS-Variablen unter `:root` angelegt (`--surface`, `--bran
   --ink: #021024;
   --ink-muted: #3e5c80;      /* abgeleitet: #5483B3 schafft als Text nur 4,0:1 */
   --line: #d3deeb;           /* abgeleitet, nur Trennlinien */
-  --grid: #5483b3;
+  --grid: #4a78a8;           /* abgeleitet: #5483B3 schafft auf der grauen Karte nur 2,9:1 */
   --brand: #052659;
   --brand-strong: #021024;
   --brand-tint: #c1e8ff;
+  --station-fill: #7da0ca;   /* Graublau: Zellen mit Ladesäule */
   --accent: #b4500a;
   --accent-tint: #f6c49b;
   --disabled: #e1e8f0;       /* abgeleitet, gesperrter Button */
@@ -280,21 +282,22 @@ Die Tokens werden als CSS-Variablen unter `:root` angelegt (`--surface`, `--bran
 
 ### Farben im Detail
 
-Alle Kontraste nach WCAG 2.2 berechnet. „Karte“ meint die Grundfarbe der OSM-Kacheln (`#f2efe9`).
+Alle Kontraste nach WCAG 2.2 berechnet. „Karte“ meint die häufigste Fläche der basemap.de-Kacheln (Web Raster Grau) über Sossenheim, die Siedlungsfläche `#dddddd`. Straßen und Freiflächen sind weiß. Gemessen am 02.12.2026 an Kacheln der Zoomstufen 13, 15 und 17.
 
 | Variable | Wert | Verwendung |
 | --- | --- | --- |
 | `--surface` | `#f3f6fa` | Seitenhintergrund, ruhige Infokästen. Weiß mit leichtem Blaustich, abgeleitet aus der Palette. |
 | `--surface-raised` | `#ffffff` | Bottom-Sheet mit dem Formular, Popups. |
 | `--surface-glass` | Weiß, 92 % | Legende und Kartenknöpfe. `ink-muted` darauf mindestens 5,8:1, auch über schwarzen Kartenstellen. |
-| `--ink` | `#021024` | Nachtblau. Fließtext und Überschriften (17,6:1 auf surface). Auf der Karte: Rand der Wohnzelle (3px, ohne Füllung, 16,6:1 zur Karte). |
+| `--ink` | `#021024` | Nachtblau. Fließtext und Überschriften (17,6:1 auf surface). Auf der Karte: Rand der Wohnzelle (3px, ohne Füllung, 14,0:1 zur Karte). |
 | `--ink-muted` | `#3e5c80` | Hilfstexte, Zeichenzähler, Legende, Quellenangaben. 6,4:1 auf surface, 6,9:1 auf surface-raised. Abgeleitet, weil Mittelblau als Text zu hell ist. |
 | `--line` | `#d3deeb` | Nur Trennlinien. Nie für Text, nicht auf der Karte, nicht als Feldrahmen (unter 3:1). |
-| `--grid` | `#5483b3` | Mittelblau. Rasterkanten (1px), Rahmen von Eingabefeldern. 3,5:1 zur Karte, 3,1:1 zu brand-tint, 4,0:1 zu Weiß. |
+| `--grid` | `#4a78a8` | Abgedunkeltes Mittelblau (`#5483B3` erreicht auf der grauen Karte nur 2,9:1). Rasterkanten (1,5px), Rahmen von Eingabefeldern. 3,4:1 zur Karte, 4,6:1 zu Weiß, 1,7:1 zu station-fill. |
 | `--brand` | `#052659` | Marineblau: Haupt-Button, Links, Fokusrahmen, Ladesäulen-Marker. Weißer Text darauf 14,7:1. Als Link auf surface 13,6:1. |
 | `--brand-strong` | `#021024` | Nur Hover-Zustand des Haupt-Buttons (mit Maus), gleich `ink`. Weißer Text darauf 19,1:1. |
-| `--brand-tint` | `#c1e8ff` | Hellblau: Zellen mit Ladesäule, Hinweise, gewählte Radio-Zeile. `ink` darauf 14,7:1. Fast so hell wie die Karte, darum auf der Karte immer mit Punkt. |
-| `--accent` | `#b4500a` | Orange, die einzige warme Farbe. Wunschzellen: volle Füllung mit weißer Nummer 1–3 (5,1:1). Sonst sparsam für den einen Aufruf, z. B. den QR-Rahmen auf dem Flyer. 4,5:1 zur Karte. |
+| `--brand-tint` | `#c1e8ff` | Hellblau: Hinweise, gewählte Radio-Zeile. `ink` darauf 14,7:1. Nicht auf der Karte: Auf den grauen Siedlungsflächen wäre es kaum zu sehen (1,05:1). |
+| `--station-fill` | `#7da0ca` | Graublau aus der Palette: Füllung der Zellen mit Ladesäule. 2,0:1 zur Karte, 2,7:1 zu Weiß. Ladesäulen-Punkt `brand` darauf 5,4:1, `ink` (Rand der Wohnzelle) 7,0:1. Leuchtdichte 34 %: zwischen angetippt (61 %) und Wunsch (16 %). |
+| `--accent` | `#b4500a` | Orange, die einzige warme Farbe. Wunschzellen: volle Füllung mit weißer Nummer 1–3 (5,1:1). Sonst sparsam für den einen Aufruf, z. B. den QR-Rahmen auf dem Flyer. 3,8:1 zur Karte, 5,1:1 zu Weiß. |
 | `--accent-tint` | `#f6c49b` | Hellorange: angetippte Zelle vor der Auswahl, immer mit gestricheltem Rand in `accent` (3,3:1). Hintergrund des Hinweises zu den Wunschorten (`ink` darauf 12,1:1). |
 | `--disabled` | `#e1e8f0` | Gesperrter Haupt-Button. `ink-muted` darauf 5,6:1. |
 | `--danger` | `#b42318` | Nur Fehlermeldungen: Text und Rahmen des betroffenen Felds (6,6:1 auf Weiß). Nie als große Fläche. |
@@ -323,3 +326,4 @@ Alle Kontraste nach WCAG 2.2 berechnet. „Karte“ meint die Grundfarbe der OSM
 - **Sprache:** Regeln für Button- und Überschriftentexte, Tabelle der vier Rückmeldungsarten.
 - **Layout:** Ablauf mit allen Ansichten, sicherer Bereich am iPhone, Seitenleiste ab 768px.
 - **Neue Tokens:** `surface-glass`, `grid`, `brand-strong`, `disabled`, `space-3`, `space-8`, `radius-lg`, Schatten und Bewegung.
+- **Hintergrundkarte (nach dem Handy-Test, 02.12.2026):** basemap.de Web Raster Grau (BKG) statt OpenStreetMap, Kontraste zur Karte neu gemessen. Rasterkante 1,5px. Die Karte reicht bis unter die Statusleiste. Quellenangabe am Handy in Kurzform. Rasterkante `grid` auf `#4a78a8` abgedunkelt (3,4:1). Neues Token `station-fill` (Graublau) für Ladesäulen-Zellen; `brand-tint` nur noch für Hinweise und Radio-Zeilen.

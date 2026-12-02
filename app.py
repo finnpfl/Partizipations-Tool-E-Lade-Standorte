@@ -5,7 +5,7 @@ import os
 import secrets
 from pathlib import Path
 
-from flask import Flask, request
+from flask import Flask, abort, request, send_from_directory
 from flask_limiter import Limiter
 
 import db
@@ -15,7 +15,11 @@ from db import init_db
 # "data/grid_250m.geojson" hinge vom Arbeitsverzeichnis ab – und das ist unter
 # der WSGI-Datei auf PythonAnywhere nicht der Projektordner.
 PROJECT_DIR = Path(__file__).resolve().parent
-GRID_PATH = PROJECT_DIR / "data" / "grid_250m.geojson"
+DATA_DIR = PROJECT_DIR / "data"
+GRID_PATH = DATA_DIR / "grid_250m.geojson"
+# Nur diese Dateien aus data/ sind öffentlich (Allowlist). Alles andere dort,
+# z. B. data/raw/, bleibt unerreichbar.
+PUBLIC_DATA_FILES = {"area_boundary.geojson", "grid_250m.geojson", "stations.geojson"}
 
 
 def load_grid(path=GRID_PATH):
@@ -174,12 +178,23 @@ init_db()
 
 @app.route('/')
 def index():
-    return "Dieses Projekt heißt: \"Partizipations-Tool\""
+    """Startseite: die Karte aus static/index.html."""
+    return app.send_static_file("index.html")
 
 
 @app.route('/health')
 def health():
     return {"status": "ok"}
+
+
+@app.get("/data/<filename>")
+def data_file(filename):
+    """Liefert eine der drei Geodaten-Dateien für die Karte aus."""
+    # Allowlist statt Pfadprüfung: Nur Namen aus PUBLIC_DATA_FILES sind
+    # erlaubt, alles andere (auch Tricks wie "../app.py") ergibt 404.
+    if filename not in PUBLIC_DATA_FILES:
+        abort(404)
+    return send_from_directory(DATA_DIR, filename, mimetype="application/geo+json")
 
 
 @app.errorhandler(413)
