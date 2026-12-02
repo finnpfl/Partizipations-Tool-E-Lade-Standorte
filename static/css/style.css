@@ -1,0 +1,423 @@
+/* Ladewunsch Sossenheim – Stylesheet
+   Verbindlich: docs/design.md. Im Code stehen keine Farbwerte, nur Variablen.
+   Der Token-Block unten ist 1:1 aus design.md übernommen. */
+
+/* === 1. Tokens (aus docs/design.md, nicht hier ändern) ===================== */
+
+:root {
+  color-scheme: light;
+
+  /* Farben */
+  /* Palette: #021024 · #052659 · #5483B3 · #7DA0CA · #C1E8FF, dazu Orange für den Wunsch */
+  --surface: #f3f6fa;
+  --surface-raised: #ffffff;
+  --surface-glass: rgb(255 255 255 / 0.92);
+  --ink: #021024;
+  --ink-muted: #3e5c80;      /* abgeleitet: #5483B3 schafft als Text nur 4,0:1 */
+  --line: #d3deeb;           /* abgeleitet, nur Trennlinien */
+  --grid: #4a78a8;           /* abgeleitet: #5483B3 schafft auf der grauen Karte nur 2,9:1 */
+  --brand: #052659;
+  --brand-strong: #021024;
+  --brand-tint: #c1e8ff;
+  --station-fill: #7da0ca;   /* Graublau: Zellen mit Ladesäule */
+  --accent: #b4500a;
+  --accent-tint: #f6c49b;
+  --disabled: #e1e8f0;       /* abgeleitet, gesperrter Button */
+  --danger: #b42318;
+
+  /* Abstände */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Formen */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --touch-min: 44px;
+
+  /* Tiefe */
+  --shadow-sm: 0 1px 2px rgb(29 43 48 / 0.12);
+  --shadow-md: 0 4px 12px rgb(29 43 48 / 0.14);
+  --shadow-lg: 0 -2px 24px rgb(29 43 48 / 0.16);
+
+  /* Bewegung (Federwerte für das Sheet stehen im JavaScript, siehe Layout) */
+  --dur-press: 100ms;
+  --dur-fade: 150ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Schrift */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --surface-glass: #ffffff; }
+}
+
+@media (prefers-contrast: more) {
+  :root { --ink-muted: var(--ink); --line: var(--grid); }
+}
+
+/* === 2. Abgeleitete Layout-Werte (keine neuen Farben) ====================== */
+
+:root {
+  /* Abstand der Kartenelemente zum Rand: space-3, am iPhone zusätzlich
+     zum sicheren Bereich (Statusleiste, Notch, Home-Balken). Die Karte
+     selbst reicht bis an den Bildschirmrand, nur Knöpfe, Hinweis, Legende
+     und Quellen rücken nach innen. env(...) ist 0, wo es keinen gibt.
+     #10 setzt --map-inset-bottom hoch, wenn das Bottom-Sheet offen ist. */
+  --map-inset-top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+  --map-inset-right: calc(env(safe-area-inset-right, 0px) + var(--space-3));
+  --map-inset-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  --map-inset-left: calc(env(safe-area-inset-left, 0px) + var(--space-3));
+}
+
+/* === 3. Grundgerüst ======================================================== */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+#map {
+  /* position: fixed + inset: 0 füllt das ganze Fenster – mit
+     viewport-fit=cover auch den Bereich unter der Statusleiste des iPhones.
+     So bleibt oben kein Streifen in der Hintergrundfarbe der Seite. */
+  position: fixed;
+  inset: 0;
+}
+
+/* Nur für Screenreader sichtbar. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Die Karte füllt den Bildschirm – ein Rahmen außen wäre unsichtbar. */
+#map:focus-visible {
+  outline-offset: -2px;
+}
+
+/* === 4. Textstile (Tabelle „Textstile“ in design.md) ======================= */
+
+.text-display { font-size: 1.75rem;   line-height: 1.2;  font-weight: 700; letter-spacing: -0.01em; }
+.text-title   { font-size: 1.25rem;   line-height: 1.3;  font-weight: 600; letter-spacing: -0.005em; }
+.text-body    { font-size: 1rem;      line-height: 1.5;  font-weight: 400; letter-spacing: 0; }
+.text-label   { font-size: 0.875rem;  line-height: 1.43; font-weight: 600; letter-spacing: 0; }
+.text-button  { font-size: 1rem;      line-height: 1.25; font-weight: 600; letter-spacing: 0; }
+.text-caption { font-size: 0.8125rem; line-height: 1.4;  font-weight: 400; letter-spacing: 0.01em; color: var(--ink-muted); }
+
+/* === 5. Leaflet an das Designsystem anpassen =============================== */
+
+.leaflet-container {
+  background: var(--surface);
+  /* Leaflet setzt sonst 12px Helvetica. */
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Die vier Ecken für Bedienelemente: gleicher Abstand zum Rand, mehrere
+   Elemente in einer Ecke stapeln sich mit space-2 Abstand. */
+.leaflet-top    { top: var(--map-inset-top); }
+.leaflet-right  { right: var(--map-inset-right); }
+.leaflet-bottom { bottom: var(--map-inset-bottom); }
+.leaflet-left   { left: var(--map-inset-left); }
+
+.leaflet-top,
+.leaflet-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.leaflet-right {
+  align-items: flex-end;
+}
+
+.leaflet-control-container .leaflet-control {
+  margin: 0;
+  float: none;
+}
+
+/* --- Glas: Legende, Kartenknöpfe, Hinweis, Quellen ------------------------- */
+
+/* Leaflets eigene Regeln (leaflet.css) sind teils spezifischer, z. B.
+   „.leaflet-container .leaflet-control-attribution“ oder
+   „.leaflet-bar a.leaflet-disabled“. Darum beginnen die Selektoren hier mit
+   .leaflet-container – sonst gewinnt Leaflet und die Fläche wird grau. */
+.glass,
+.leaflet-container .leaflet-bar a,
+.leaflet-container .leaflet-bar a:focus,
+.leaflet-container .leaflet-bar a.leaflet-disabled,
+.leaflet-container .leaflet-control-attribution {
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Ohne Weichzeichner wäre 92 % Weiß über unruhiger Karte zu unruhig:
+   dann deckend. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .leaflet-container .leaflet-bar a,
+  .leaflet-container .leaflet-bar a:focus,
+  .leaflet-container .leaflet-bar a.leaflet-disabled,
+  .leaflet-container .leaflet-control-attribution {
+    background: var(--surface-raised);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .leaflet-container .leaflet-bar a,
+  .leaflet-container .leaflet-control-attribution {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* --- Zoom-Knöpfe: zwei runde Glas-Knöpfe ----------------------------------- */
+
+.leaflet-container .leaflet-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);       /* mindestens 8px zwischen zwei Antippflächen */
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+
+.leaflet-container .leaflet-bar a,
+.leaflet-container .leaflet-bar a:first-child,
+.leaflet-container .leaflet-bar a:last-child {
+  box-sizing: border-box;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border: none;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  /* Stil „title“ für die Zeichen + und − */
+  font: 600 1.25rem/var(--touch-min) var(--font-sans);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+/* Rückmeldung beim Aufsetzen des Fingers */
+.leaflet-container .leaflet-bar a:active {
+  transform: scale(0.97);
+}
+
+.leaflet-container .leaflet-bar a.leaflet-disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+/* Mit Maus: Knopf wird beim Überfahren deckend. */
+@media (hover: hover) {
+  .leaflet-container .leaflet-bar a:hover {
+    background: var(--surface-raised);
+  }
+}
+
+/* --- Quellenangaben unten rechts ------------------------------------------- */
+
+.leaflet-container .leaflet-control-attribution {
+  /* Rest der Breite neben der Legende (13rem) */
+  max-width: min(20rem, calc(100vw - 2 * var(--space-3) - 13rem - var(--space-2)));
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  /* Stil „caption“ */
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--brand);
+}
+
+/* Am Handy die Kurzform, ab 768px die lange Fassung (Text in map.js). */
+.attr-long {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .attr-short { display: none; }
+  .attr-long  { display: inline; }
+}
+
+/* --- Legende unten links --------------------------------------------------- */
+
+.legend {
+  /* feste Breite in rem: wächst mit der Schriftgröße, die Quellen rechts
+     daneben bekommen den Rest (siehe .leaflet-control-attribution) */
+  box-sizing: border-box;
+  width: 13rem;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  list-style: none;
+  color: var(--ink);
+}
+
+.legend li {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+/* Mini-Zelle: zeigt denselben Zustand wie auf der Karte. */
+.legend-cell {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--grid);   /* wie die Rasterkante auf der Karte */
+}
+
+.legend-cell--station {
+  background: var(--station-fill);
+}
+
+/* Ladesäulen-Punkt: 8px brand + 2px weißer Ring = 12px */
+.legend-cell--station::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--surface-raised);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+}
+
+.legend-cell--tapped {
+  background: var(--accent-tint);
+  border: 2px dashed var(--accent);
+}
+
+.legend-cell--home {
+  border: 3px solid var(--ink);
+}
+
+.legend-cell--wish {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  border-color: var(--surface-raised);
+  color: var(--surface-raised);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Popups (Ladesäulen) --------------------------------------------------- */
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radius-md);
+}
+
+.leaflet-popup-content {
+  margin: var(--space-3) var(--space-4);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.leaflet-popup-content p {
+  margin: 0;
+}
+
+/* Schließen-Knopf groß genug für den Finger */
+.leaflet-container a.leaflet-popup-close-button {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  color: var(--ink-muted);
+  font: 400 1.25rem/var(--touch-min) var(--font-sans);
+}
+
+/* --- Hinweiszeile oben mittig ---------------------------------------------- */
+
+.map-hint {
+  position: fixed;
+  top: var(--map-inset-top);
+  left: 50%;
+  /* über den Leaflet-Ebenen (Bedienelemente liegen bei z-index 1000) */
+  z-index: 1001;
+  box-sizing: border-box;
+  /* Platz lassen für die Zoom-Knöpfe rechts oben */
+  width: max-content;
+  max-width: calc(100vw - 2 * (var(--space-3) + var(--touch-min) + var(--space-2)));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.map-hint[hidden] {
+  display: none;
+}
+
+.map-hint--error {
+  color: var(--danger);
+}
+
+/* === 6. Medien-Abfragen ==================================================== */
+
+/* Weniger Bewegung: Antippen bleibt als Farbwechsel, ohne Skalierung. */
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-container .leaflet-bar a,
+  .leaflet-container .leaflet-bar a:active {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Mehr Kontrast: schwebende Flächen bekommen einen 1px-Rand in ink. */
+@media (prefers-contrast: more) {
+  .glass,
+  .leaflet-container .leaflet-bar a,
+  .leaflet-container .leaflet-bar a:first-child,
+  .leaflet-container .leaflet-bar a:last-child,
+  .leaflet-container .leaflet-control-attribution {
+    border: 1px solid var(--ink);
+  }
+}

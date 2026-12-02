@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover: Die Karte reicht bis in die Ecken des iPhones;
+       die Bedienelemente halten über env(safe-area-inset-*) Abstand. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <!-- Farbe der Browserleiste. HTML kann keine CSS-Variablen lesen, darum
+       steht der Wert hier direkt: --surface-raised (Weiß), passend zu den
+       weißen Straßen und Flächen der grauen Hintergrundkarte. -->
+  <meta name="theme-color" content="#ffffff">
+  <title>Ladewunsch Sossenheim</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <h1 class="visually-hidden">Ladewunsch Sossenheim: Karte der Ladesäulen und des 250-m-Rasters</h1>
+
+  <main id="map" aria-label="Karte von Frankfurt-Sossenheim"></main>
+
+  <!-- Wird von map.js ein- und ausgeblendet (nur unter SELECT_MIN_ZOOM sichtbar). -->
+  <p id="zoom-hint" class="map-hint glass text-caption" role="status" hidden>
+    Zum Auswählen heranzoomen oder Quadrat antippen.
+  </p>
+
+  <noscript>
+    <p class="map-hint glass text-caption">Die Karte braucht JavaScript. Bitte schalten Sie es in Ihrem Browser ein.</p>
+  </noscript>
+
+  <script src="/static/vendor/leaflet/leaflet.js" defer></script>
+  <script src="/static/js/map.js" defer></script>
+</body>
+</html>
