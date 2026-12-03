@@ -42,8 +42,8 @@ Jede Rückmeldung gehört zu einer von vier Arten. Sie steht als Text dort, wo s
 | --- | --- | --- |
 | Status | Während etwas läuft | Button zeigt „Wird gesendet …“ und ist gesperrt. |
 | Erledigt | Nach dem erfolgreichen Senden | „Danke. Ihre Antwort ist gespeichert. Die Ergebnisse gehen nach Ende der Befragung an das ASE.“ |
-| Hinweis | Bevor ein Problem entsteht | „Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen.“ |
-| Fehler | Wenn etwas fehlt oder schiefgeht | Unter dem Feld: „Bitte wählen Sie, ob Sie ein E-Auto haben.“ |
+| Hinweis | Bevor ein Problem entsteht | In der Hinweiszeile oben auf der Karte, weil der Hinweis beim Tippen auf die Karte entsteht: „Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen.“ |
+| Fehler | Wenn etwas fehlt oder schiefgeht | Unter dem Feld: „Bitte wählen Sie, ob Sie ein E-Auto haben.“ Beim Senden unter dem Haupt-Button: „Das hat nicht geklappt. Bitte versuchen Sie es in ein paar Minuten erneut.“ |
 
 Die Erfolgsmeldung erscheint erst, wenn der Server die Antwort wirklich gespeichert hat.
 
@@ -125,11 +125,15 @@ Unten links steht immer eine kleine Legende auf `surface-glass` mit genau diesen
 | 2 Ihr Auto | Ihr Auto und Ihr Stellplatz | Weiter zu den Wunschorten |
 | 3 Wunschorte | Wo fehlt Ihnen eine Ladesäule? | Antwort senden |
 | Danke | Danke für Ihre Antwort | Karte ansehen |
+| Schon teilgenommen (#11) | Sie haben schon teilgenommen | Karte ansehen |
 
 - **Startansicht:** zwei, drei Sätze: wer fragt (Frankfurt UAS), was mit der Antwort passiert (geht an das ASE, keine Zusage), dass auch Menschen ohne E-Auto gefragt sind, und der Datenschutz-Kurzhinweis. Dazu eine harte Angabe: „3 Schritte, keine Anmeldung.“
 - **Schrittanzeige** im Stil `title`: „Schritt 2 von 3“ über der Überschrift. Jeder Schritt hat einen Zurück-Link oben links. Man kann jeden Schritt verlassen, nichts sperrt.
 - **Pro Ansicht ein Haupt-Button** (`brand`, volle Breite). Er ist erst aktiv, wenn der Schritt vollständig ist. Darunter steht in `caption`, was noch fehlt.
-- **Schritt 3** zeigt die gewählten Orte als Liste (Nummer und „Entfernen“). Diese Liste ist zugleich die Zusammenfassung vor dem Senden. Ein extra Bestätigungsdialog entfällt.
+- **Schritt 3** zeigt die gewählten Orte als Liste (Nummer und „Entfernen“). Diese Liste ist zugleich die Zusammenfassung vor dem Senden. Ein extra Bestätigungsdialog entfällt. Unter jedem Ort steht das Auswahlfeld für den Standorttyp über die volle Breite, damit die längste Antwort nicht abgeschnitten wird. Die Antworten: „Am Straßenrand“, „Supermarkt- oder Geschäftsparkplatz“, „Quartiersgarage oder Parkhaus“, „Wohnanlage oder Hof“, „Bahnhof oder Park-and-Ride“.
+- **Kommentar:** freiwillig, Zähler „Noch … von 280 Zeichen“, darunter: „Bitte keine persönlichen Angaben wie Namen oder Adressen. Ihr Kommentar wird nicht veröffentlicht.“
+- **Danke** sagt zusätzlich: „Aus diesem Browser ist keine zweite Antwort möglich.“ (#11)
+- **Schon teilgenommen** (#11) erscheint, wenn der Browser schon geantwortet hat, und erklärt die Sperre in einem Satz: Pro Browser nehmen wir eine Antwort an, damit niemand allein das Ergebnis verschiebt; der Browser merkt sich das selbst, der Server speichert dazu nichts.
 
 ### Bottom-Sheet: Rastpunkte und Bewegung
 
@@ -155,6 +159,30 @@ Das Sheet hat drei Rastpunkte:
 - Buttons und Chips reagieren beim Aufsetzen: `transform: scale(0.97)` in 100 ms. Beim Loslassen zurück.
 - Mit Maus (`@media (hover: hover)`): Buttons werden auf Hover etwas dunkler (`brand-strong`), Links bekommen eine Unterstreichung.
 - Kein Einblenden beim Scrollen, kein Parallax, keine Dauerschleifen, keine Konfetti-Animation nach dem Senden.
+
+## Mockups
+
+![Alle Ansichten im Überblick](mockups/00-uebersicht.png)
+
+Die Bilder zeigen jede Ansicht am Handy (390 × 844 Punkte) mit der echten Hintergrundkarte, dem echten Raster und den echten Ladesäulen. Sie entstehen aus dem Prototyp [mockups/prototyp.html](mockups/prototyp.html); im Browser geöffnet ist er bedienbar und enthält rechts eine Kurzfassung dieses Konzepts. Die Wohn- und Wunschzellen in den Bildern sind Beispiele.
+
+| Bild | Ansicht | Was es zeigt |
+| --- | --- | --- |
+| [01](mockups/01-start.png) | Start | Ganz Sossenheim, Zoom-Hinweis oben, Sheet auf mittlerer Höhe |
+| [02](mockups/02-wohnort.png) | 1 Wohnort | Zoomstufe 15, Button gesperrt, „Es fehlt noch: Ihr Wohnort.“ |
+| [03](mockups/03-wohnort-gewaehlt.png) | 1 Wohnort gewählt | Wohnzelle mit dickem Rand, Button aktiv |
+| [04](mockups/04-auto.png) | 2 Ihr Auto | Sheet groß, eine Frage beantwortet, die andere fehlt noch |
+| [05](mockups/05-wunschorte.png) | 3 Wunschorte, Karte | Alle Zellzustände auf einmal: Ladesäule, angetippt, Wohnort, Wunsch, Wunsch + Ladesäule |
+| [06](mockups/06-wunschorte-liste.png) | 3 Wunschorte, Liste | Sheet groß: Orte mit Standorttyp, Kommentar mit Zähler |
+| [07](mockups/07-wunschorte-hinweis.png) | 3 Hinweis | Viertes Antippen: Hinweis in der Hinweiszeile oben |
+| [08](mockups/08-senden.png) | Wird gesendet | Button gesperrt mit „Wird gesendet …“ |
+| [09](mockups/09-senden-fehler.png) | Fehler beim Senden | Fehlermeldung in `danger` unter dem Button |
+| [10](mockups/10-danke.png) | Danke | Bestätigung, Hinweis auf keine zweite Antwort |
+| [11](mockups/11-schon-teilgenommen.png) | Schon teilgenommen | Sperre aus #11 mit Begründung |
+
+**Neu erzeugen** (macOS mit Google Chrome, aus dem Projektordner): `sh docs/mockups/render.sh`. Das Übersichtsbild `00-uebersicht.png` ist von Hand zusammengestellt und muss danach neu gemacht werden. Die Kacheln lädt Chrome dabei von basemap.de; Quellenangabe: © GeoBasis-DE / BKG (2026), CC BY 4.0. Die Geodaten stehen fest im Prototyp. Ändern sich `data/*.geojson`, muss der Prototyp neu aufgebaut werden.
+
+**Offen nach den Mockups:** Bei mittlerer Sheet-Höhe (Start, Danke) verdeckt die Legende rund ein Drittel der freien Karte. Vorschlag zum Entscheiden: Die Legende klappt am Handy zu einem Knopf „Legende“ zusammen, sobald das Sheet höher als „Klein“ steht.
 
 ## Schrift
 
@@ -327,3 +355,4 @@ Alle Kontraste nach WCAG 2.2 berechnet. „Karte“ meint die häufigste Fläche
 - **Layout:** Ablauf mit allen Ansichten, sicherer Bereich am iPhone, Seitenleiste ab 768px.
 - **Neue Tokens:** `surface-glass`, `grid`, `brand-strong`, `disabled`, `space-3`, `space-8`, `radius-lg`, Schatten und Bewegung.
 - **Hintergrundkarte (nach dem Handy-Test, 02.12.2026):** basemap.de Web Raster Grau (BKG) statt OpenStreetMap, Kontraste zur Karte neu gemessen. Rasterkante 1,5px. Die Karte reicht bis unter die Statusleiste. Quellenangabe am Handy in Kurzform. Rasterkante `grid` auf `#4a78a8` abgedunkelt (3,4:1). Neues Token `station-fill` (Graublau) für Ladesäulen-Zellen; `brand-tint` nur noch für Hinweise und Radio-Zeilen.
+- **Mockups (03.12.2026):** Bilder aller Ansichten in `docs/mockups/`, erzeugt aus dem Prototyp. Dabei festgelegt: Ansicht „Schon teilgenommen“ (#11), der Hinweis „schon 3 Orte“ steht in der Hinweiszeile auf der Karte, Sendefehler unter dem Button, kürzere Standorttyp-Texte, Kommentar-Hinweis und Danke-Text.
