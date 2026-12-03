@@ -1,0 +1,963 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ladewunsch Designkonzept</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: links ein bedienbarer Handy-Prototyp (bleibt stehen), rechts das Konzept zum Nachlesen.
+   Bewusst nur hell: Das App-Design hat in Version 1 keinen Dunkelmodus (die Kacheln von basemap.de sind hell). */
+:root {
+  color-scheme: light;
+  /* Palette: #021024 · #052659 · #5483B3 · #7DA0CA · #C1E8FF, dazu Orange als einzige warme Farbe für den Wunsch.
+     Abgeleitet (für Text-Kontrast): surface, ink-muted, line, disabled. */
+  --surface: #f3f6fa;
+  --surface-raised: #ffffff;
+  --surface-glass: rgb(255 255 255 / 0.92);
+  --ink: #021024;
+  --ink-muted: #3e5c80;
+  --line: #d3deeb;
+  --grid: #4a78a8;
+  --brand: #052659;
+  --brand-strong: #021024;
+  --brand-tint: #c1e8ff;
+  --station-fill: #7da0ca;
+  --accent: #b4500a;
+  --accent-tint: #f6c49b;
+  --danger: #b42318;
+  --map: #dddddd;   /* Siedlungsfläche der grauen basemap.de-Karte */
+  --disabled: #e1e8f0;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --radius-sm: 6px; --radius-md: 12px; --radius-lg: 20px; --radius-pill: 999px;
+  --touch-min: 44px;
+  --shadow-sm: 0 1px 2px rgb(29 43 48 / 0.12);
+  --shadow-md: 0 4px 12px rgb(29 43 48 / 0.14);
+  --shadow-lg: 0 -2px 24px rgb(29 43 48 / 0.16);
+  --dur-press: 100ms; --dur-fade: 150ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.rt { --surface-glass: #ffffff; }
+.mc { --ink-muted: var(--ink); --line: var(--grid); }
+
+* { box-sizing: border-box; }
+body { background: var(--surface); color: var(--ink); font: 400 1rem/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; }
+.page { max-width: 1240px; margin: 0 auto; padding-block: var(--space-8) 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 410px minmax(0, 1fr); gap: 48px; align-items: start; }
+@media (max-width: 920px) { .page { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); } }
+
+/* Textstile */
+.t-display { font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.t-title { font-size: 1.25rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em; margin: 0; text-wrap: balance; }
+.t-body { font-size: 1rem; line-height: 1.5; margin: 0; }
+.t-label { font-size: 0.875rem; line-height: 1.43; font-weight: 600; }
+.t-caption { font-size: 0.8125rem; line-height: 1.4; letter-spacing: 0.01em; color: var(--ink-muted); margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- linke Spalte: Prototyp ---------- */
+.proto-col { position: sticky; top: var(--space-4); display: grid; gap: var(--space-4); }
+@media (max-width: 920px) { .proto-col { position: static; } }
+.proto-head { display: grid; gap: var(--space-1); }
+.phone { position: relative; width: 100%; max-width: 390px; height: 780px; margin: 0 auto; border-radius: 44px; overflow: hidden;
+  background: var(--map); box-shadow: 0 0 0 10px #1d2b30, 0 24px 60px rgb(29 43 48 / 0.25); isolation: isolate; font-family: var(--font-sans); }
+@media (max-width: 440px) { .phone { border-radius: 28px; height: 720px; box-shadow: 0 0 0 6px #1d2b30, 0 12px 30px rgb(29 43 48 / 0.25); } }
+.map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; outline: none; touch-action: none; }
+.map.panning { cursor: grabbing; }
+.map:focus-visible { box-shadow: inset 0 0 0 3px var(--brand); }
+.map .bnd { fill: none; stroke: var(--ink-muted); stroke-width: 2; }
+.tiles image { pointer-events: none; }
+.home-sep { fill: none; stroke: #fff; stroke-width: 2; pointer-events: none; }
+.map-hint { position: absolute; top: var(--space-6); left: 50%; transform: translateX(-50%); z-index: 3; width: max-content; max-width: calc(100% - 2 * (var(--space-3) + 44px + var(--space-2))); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); text-align: center; font-size: 0.8125rem; line-height: 1.4; letter-spacing: 0.01em; color: var(--ink); }
+.cell { fill: transparent; stroke: var(--grid); stroke-width: 1.5; cursor: pointer; }
+.cell.st { fill: var(--station-fill); }
+.cell.tap { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 4; }
+.cell.wish { fill: var(--accent); stroke: #fff; stroke-width: 1; stroke-dasharray: none; }
+.home-ring { fill: none; stroke: var(--ink); stroke-width: 3; pointer-events: none; }
+.focus-ring { fill: none; stroke: var(--brand); stroke-width: 3; pointer-events: none; }
+.dot { fill: var(--brand); stroke: #fff; stroke-width: 2; pointer-events: none; }
+.wnum { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; font-variant-numeric: tabular-nums; }
+
+.glass { background: var(--surface-glass); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); box-shadow: var(--shadow-sm); }
+.rt .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mc .glass, .mc .sheet { box-shadow: 0 0 0 1px var(--ink); }
+.zoom { position: absolute; top: var(--space-6); right: var(--space-3); display: grid; border-radius: var(--radius-md); overflow: hidden; z-index: 3; }
+.zoom button { width: 44px; height: 44px; border: 0; background: transparent; font: 600 1.25rem/1 var(--font-sans); color: var(--ink); cursor: pointer; }
+.zoom button + button { border-top: 1px solid var(--line); }
+.legend { position: absolute; left: var(--space-3); bottom: 0; z-index: 2; width: 13rem; border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); display: grid; gap: 2px; transition: opacity var(--dur-fade) ease; }
+.legend .row { display: flex; align-items: center; gap: var(--space-2); padding: 2px 0; font-size: 0.875rem; font-weight: 600; line-height: 1.3; color: var(--ink); white-space: nowrap; }
+.legend svg { flex: none; }
+.attrib { position: absolute; right: var(--space-3); bottom: 0; z-index: 2; max-width: calc(100% - 13rem - 2 * var(--space-3) - var(--space-2)); font-size: 0.8125rem !important; text-align: right; font-size: 0.6875rem; line-height: 1.3; color: var(--ink-muted); padding: 2px 6px; border-radius: var(--radius-sm); transition: opacity var(--dur-fade) ease; }
+.hidden-fade { opacity: 0; pointer-events: none; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); z-index: 10; pointer-events: none; }
+
+/* Bottom-Sheet */
+.sheet { position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: 5; background: var(--surface-raised); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-lg); will-change: transform; transition: opacity var(--dur-fade) ease; }
+.sheet-head { padding: 0 var(--space-4) var(--space-2); touch-action: none; cursor: grab; }
+.grip { display: block; width: 100%; height: 28px; border: 0; background: none; padding: 0; cursor: grab; position: relative; }
+.grip::after { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--line); }
+.mc .grip::after { background: var(--grid); }
+.steprow { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-bottom: var(--space-1); }
+.sheet-body { position: absolute; left: 0; right: 0; bottom: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-4) 0; }
+.sheet-foot { position: absolute; left: 0; right: 0; top: 0; background: var(--surface-raised); padding: var(--space-3) var(--space-4) 34px; border-top: 1px solid transparent; display: grid; gap: var(--space-2); }
+.sheet-foot.over { box-shadow: 0 -8px 12px -8px rgb(29 43 48 / 0.18); }
+.content { display: grid; gap: var(--space-4); }
+.enter-next { animation: in-next 260ms var(--ease-out); }
+.enter-back { animation: in-back 260ms var(--ease-out); }
+@keyframes in-next { from { opacity: 0; transform: translateX(24px); } }
+@keyframes in-back { from { opacity: 0; transform: translateX(-24px); } }
+.rm .enter-next, .rm .enter-back { animation: fade var(--dur-fade) ease; }
+@keyframes fade { from { opacity: 0; } }
+
+/* Bedienelemente */
+.btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 0 var(--space-6); border: 0; border-radius: var(--radius-pill);
+  background: var(--brand); color: #fff; font: 600 1rem/1.25 var(--font-sans); cursor: pointer; transition: transform var(--dur-press) ease-out, background-color var(--dur-press) ease-out; -webkit-tap-highlight-color: transparent; }
+.btn:active:not(:disabled), .btn.is-pressed { transform: scale(0.97); }
+.rm .btn:active:not(:disabled), .rm .btn.is-pressed { transform: none; background: var(--brand-strong); }
+@media (hover: hover) { .btn:hover:not(:disabled), .btn.is-hover { background: var(--brand-strong); } }
+.btn:disabled { background: var(--disabled); color: var(--ink-muted); cursor: not-allowed; }
+.btn.inline { width: auto; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.btn.is-focus { outline: 2px solid var(--brand); outline-offset: 2px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--brand); font: 600 1rem/1.25 var(--font-sans); cursor: pointer; text-decoration: none; }
+@media (hover: hover) { .link:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.link.sm { font-size: 0.875rem; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); min-width: 0; }
+legend.t-label { padding: 0; margin-bottom: var(--space-1); }
+.opt { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; transition: transform var(--dur-press) ease-out; }
+.opt:active { transform: scale(0.985); }
+.rm .opt:active { transform: none; }
+.opt:has(input:checked) { border: 2px solid var(--brand); padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px); background: var(--brand-tint); }
+.opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); flex: none; }
+.opt:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.field { display: grid; gap: var(--space-1); }
+.input, .select, textarea { width: 100%; min-height: 48px; padding: var(--space-3); border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); font: 400 1rem/1.5 var(--font-sans); }
+textarea { min-height: 96px; resize: vertical; }
+.input.err, textarea.err { border: 2px solid var(--danger); }
+.err-msg { color: var(--danger); font-size: 0.875rem; line-height: 1.43; font-weight: 600; margin: 0; }
+.count { justify-self: end; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); font: 600 0.875rem/1.2 var(--font-sans); cursor: pointer; transition: transform var(--dur-press) ease-out; }
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.wishlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.wishlist li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.wishlist .select { grid-column: 1 / 4; }
+.badge { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font: 700 0.875rem/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.note { padding: var(--space-3); border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.43; }
+.note.info { background: var(--surface); border: 1px solid var(--line); }
+.note.hint { background: var(--accent-tint); }
+.note.ok { background: var(--brand-tint); }
+.status-txt { min-height: 18px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Steuerung neben dem Prototyp */
+.controls { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface-raised); border-radius: var(--radius-md); border: 1px solid var(--line); }
+.controls .t-label { display: block; margin-bottom: var(--space-1); }
+.seg { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.seg button { min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); font: 600 0.875rem/1 var(--font-sans); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.toggles { display: grid; gap: 0; }
+.toggle { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; cursor: pointer; font-size: 0.9375rem; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--brand); margin: 0; }
+
+/* Mockup-Modus (#mock-…): nur das Handy, ohne Rahmen, für Bildschirmfotos */
+.mock body { background: var(--map); }
+.mock .page { display: block; max-width: none; padding: 0; }
+.mock .doc, .mock .proto-head, .mock .controls, .mock .proto-only { display: none; }
+.mock .proto-col { position: static; display: block; }
+/* feste Handygröße: Chrome-Fenster sind mindestens ~500px breit, das Foto schneidet links oben 390 × 844 aus */
+.mock .phone { max-width: none; width: 390px; height: 844px; margin: 0; border-radius: 0; box-shadow: none; }
+.mock .sheet { transition: none; }
+
+/* ---------- rechte Spalte: Konzept ---------- */
+.doc { display: grid; gap: 56px; min-width: 0; }
+.doc section { display: grid; gap: var(--space-4); min-width: 0; }
+.doc h2 { font-size: 1.5rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.doc h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 600; margin: 0; }
+.doc p { margin: 0; max-width: 64ch; }
+.doc ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); max-width: 66ch; }
+.eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); }
+.intro { display: grid; gap: var(--space-3); padding-bottom: var(--space-6); border-bottom: 1px solid var(--line); }
+.intro h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; margin: 0; text-wrap: balance; }
+.wordmark { font-size: 1.125rem; } .wordmark b { font-weight: 700; } .wordmark span { font-weight: 400; }
+.panel { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
+.scroll-x { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--line); }
+th { font-size: 0.8125rem; font-weight: 600; color: var(--ink-muted); }
+tr:last-child td { border-bottom: 0; }
+code { font: 500 0.875em/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--surface); padding: 2px 5px; border-radius: 4px; }
+
+.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+.state { display: grid; gap: var(--space-2); align-content: start; }
+.state .tile { background: var(--map); border-radius: var(--radius-sm); display: grid; place-items: center; height: 104px; border: 1px solid var(--line); }
+.state .t-caption { color: var(--ink-muted); }
+.lum { display: flex; height: 28px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--line); }
+.lum div { flex: 1; display: grid; place-items: center; font-size: 0.75rem; font-weight: 600; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-3); }
+.sw { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-raised); display: grid; }
+.sw .chipc { height: 64px; display: flex; align-items: flex-end; padding: var(--space-2) var(--space-3); font-weight: 600; font-size: 0.875rem; }
+.sw .meta { padding: var(--space-2) var(--space-3) var(--space-3); display: grid; gap: 2px; font-size: 0.8125rem; line-height: 1.4; }
+.sw .meta b { font-size: 0.875rem; }
+.pass { color: var(--brand); font-weight: 600; } .fail { color: var(--danger); font-weight: 600; }
+
+.typespec { display: grid; gap: 0; }
+.typespec .row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.typespec .row:last-child { border-bottom: 0; }
+@media (max-width: 520px) { .typespec .row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+
+.compgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.compgrid .panel { display: grid; gap: var(--space-3); align-content: start; }
+
+.detents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.mini { aspect-ratio: 9 / 16; max-width: 100%; border-radius: 18px; background: var(--map); border: 6px solid var(--ink); position: relative; overflow: hidden; }
+.mini .sh { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface-raised); border-radius: 10px 10px 0 0; box-shadow: var(--shadow-lg); }
+.mini .sh::before { content: ""; position: absolute; top: 5px; left: 50%; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--line); }
+.mini .gridbg { position: absolute; inset: 0; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 22px 22px; opacity: 0.35; }
+
+.glassdemo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.gd { border-radius: var(--radius-md); height: 120px; display: grid; place-items: center; padding: var(--space-3); }
+.gd .glass { border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); font-size: 0.8125rem; line-height: 1.35; color: var(--ink-muted); }
+@media (max-width: 520px) { .glassdemo { grid-template-columns: minmax(0, 1fr); } }
+
+.flyer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--line); max-width: 720px; }
+.flyer .a { background: var(--brand); color: #fff; padding: var(--space-6); display: grid; gap: var(--space-4); align-content: space-between; min-height: 360px; }
+.flyer .a h3 { font-size: 2rem; line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; text-wrap: balance; }
+.flyer .b { background: var(--surface-raised); padding: var(--space-6); display: grid; gap: var(--space-4); align-content: space-between; }
+.qr { width: 132px; height: 132px; border: 6px solid var(--accent); border-radius: var(--radius-sm); background: #fff; display: grid; place-items: center; padding: 8px; }
+@media (max-width: 600px) { .flyer { grid-template-columns: minmax(0, 1fr); } }
+
+.do-dont td:first-child { color: var(--ink); }
+.do-dont td:last-child { color: var(--ink-muted); text-decoration: line-through; text-decoration-color: var(--danger); }
+.changes li b { font-weight: 600; }
+.foot { border-top: 1px solid var(--line); padding-top: var(--space-4); }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="f-gray"><feColorMatrix type="saturate" values="0"/></filter>
+  <filter id="f-deut"><feColorMatrix type="matrix" values="0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-prot"><feColorMatrix type="matrix" values="0.152 1.053 -0.205 0 0  0.115 0.786 0.099 0 0  -0.004 -0.048 1.052 0 0  0 0 0 1 0"/></filter>
+</svg>
+
+<div class="page" id="page">
+  <!-- ===== Prototyp ===== -->
+  <div class="proto-col">
+    <div class="proto-head">
+      <span class="eyebrow">Prototyp zum Ausprobieren</span>
+      <p class="t-caption">Echtes INSPIRE-Raster und echte Ladesäulen-Zellen aus <code>data/</code>. Die graue basemap.de-Karte ist hier nur als Fläche angedeutet (in den Mockups ist sie echt); die Linie ist die Stadtteilgrenze. Es wird nichts gesendet.</p>
+    </div>
+
+    <div class="phone sim" id="phone">
+      <svg class="map" id="map" tabindex="0" role="application" aria-label="Karte von Sossenheim mit Rasterquadraten. Pfeiltasten bewegen den Rahmen, Eingabetaste wählt das Quadrat." aria-describedby="maphelp">
+        <g id="world"><g id="tiles" class="tiles"></g><path class="bnd" id="bnd"/><g id="cells"></g><g id="dots"></g><g id="nums"></g><polygon class="home-sep" id="homeSep" points=""/><polygon class="home-ring" id="homeRing" points=""/><polygon class="focus-ring" id="focusRing" points="" visibility="hidden"/></g>
+      </svg>
+      <p class="sr" id="maphelp">Ein Quadrat ist 250 mal 250 Meter groß.</p>
+      <div class="zoom glass"><button type="button" id="zin" aria-label="Karte vergrößern">+</button><button type="button" id="zout" aria-label="Karte verkleinern">−</button></div>
+      <div class="legend glass" id="legend" aria-label="Legende">
+        <div class="row"><svg width="20" height="20"><rect x="0.75" y="0.75" width="18.5" height="18.5" fill="none" stroke="var(--grid)" stroke-width="1.5"/></svg>Quadrat (250 m)</div>
+        <div class="row"><svg width="20" height="20"><rect x="0.75" y="0.75" width="18.5" height="18.5" fill="var(--station-fill)" stroke="var(--grid)" stroke-width="1.5"/><circle cx="10" cy="10" r="5" fill="var(--brand)" stroke="#fff" stroke-width="2"/></svg>Ladesäule vorhanden</div>
+        <div class="row"><svg width="20" height="20"><rect x="1" y="1" width="18" height="18" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 2"/></svg>Angetippt</div>
+        <div class="row"><svg width="20" height="20"><rect x="1.5" y="1.5" width="17" height="17" fill="none" stroke="var(--ink)" stroke-width="3"/></svg>Ihr Wohnort</div>
+        <div class="row"><svg width="20" height="20"><rect x="0.5" y="0.5" width="19" height="19" fill="var(--accent)" stroke="#fff"/><text x="10" y="14.5" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">1</text></svg>Wunschort</div>
+      </div>
+      <p class="map-hint glass" id="zoomHint" role="status" hidden>Zum Auswählen heranzoomen oder Quadrat antippen.</p>
+      <div class="attrib glass" id="attrib">Leaflet · © GeoBasis-DE/BKG · Stadt Frankfurt · BNetzA</div>
+
+      <div class="sheet" id="sheet" role="region" aria-label="Befragung">
+        <div class="sheet-head" id="sheetHead">
+          <button type="button" class="grip" id="grip" aria-label="Formular größer oder kleiner stellen"></button>
+          <div id="headInner"></div>
+        </div>
+        <div class="sheet-body" id="sheetBody"><div id="bodyInner"></div></div>
+        <div class="sheet-foot" id="sheetFoot"></div>
+      </div>
+      <div class="home-ind" aria-hidden="true"></div>
+      <div class="sr" aria-live="polite" id="live"></div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div>
+        <span class="t-label">Ansicht</span>
+        <div class="seg" id="viewSeg">
+          <button type="button" data-step="0" aria-pressed="true">Start</button>
+          <button type="button" data-step="1" aria-pressed="false">1 Wohnort</button>
+          <button type="button" data-step="2" aria-pressed="false">2 Auto</button>
+          <button type="button" data-step="3" aria-pressed="false">3 Wunschorte</button>
+          <button type="button" data-step="4" aria-pressed="false">Danke</button>
+          <button type="button" data-step="5" aria-pressed="false">Schon teilgenommen</button>
+        </div>
+      </div>
+      <div>
+        <span class="t-label">Farbsehen simulieren</span>
+        <div class="seg" id="cvdSeg">
+          <button type="button" data-f="" aria-pressed="true">Normal</button>
+          <button type="button" data-f="f-deut" aria-pressed="false">Grünschwäche</button>
+          <button type="button" data-f="f-prot" aria-pressed="false">Rotschwäche</button>
+          <button type="button" data-f="f-gray" aria-pressed="false">Graustufen</button>
+        </div>
+      </div>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="tRm"> Bewegung reduzieren</label>
+        <label class="toggle"><input type="checkbox" id="tRt"> Transparenz reduzieren</label>
+        <label class="toggle"><input type="checkbox" id="tMc"> Mehr Kontrast</label>
+      </div>
+      <p class="t-caption">Probieren Sie: Karte ziehen (ab 10px wird verschoben statt gewählt), am Griff des Formulars kurz nach oben wischen, mitten in der Bewegung wieder greifen. Die Karte geht auch mit Tab und Pfeiltasten.</p>
+    </div>
+  </div>
+
+  <!-- ===== Konzept ===== -->
+  <main class="doc">
+    <header class="intro">
+      <span class="wordmark"><b>Ladewunsch</b> <span>Sossenheim</span></span>
+      <h1>Wo fehlt Ihnen eine Ladesäule?</h1>
+      <p>Kartenbasierte Bürgerbefragung der Frankfurt University of Applied Sciences. Menschen in Sossenheim tippen an, wo sie wohnen und wo ihnen eine öffentliche Ladesäule fehlt. Die Ergebnisse gehen als Tabelle je 250-m-Rasterzelle an das Amt für Straßenbau und Erschließung (ASE).</p>
+      <p class="t-caption">Designkonzept, Arbeitsfassung vom 02.12.2026, überarbeitet nach den Leitlinien „Apple Design“ und „Taste“. Grundlage: <code>docs/design.md</code>.</p>
+    </header>
+
+    <section id="haltung">
+      <h2>Haltung</h2>
+      <ul>
+        <li><b>Ruhig und sachlich.</b> Infrastruktur im eigenen Viertel, keine Werbung für E-Autos.</li>
+        <li><b>Einladend.</b> Wer kein E-Auto hat oder keins plant, ist genauso gefragt.</li>
+        <li><b>Ehrlich.</b> Die Befragung ergänzt die Bedarfsanalyse der Stadt. Sie entscheidet nichts allein.</li>
+        <li><b>Die Karte ist der Star.</b> Farbe nur dort, wo sie etwas bedeutet.</li>
+        <li><b>Direkt.</b> Jede Berührung zeigt sofort eine Reaktion. Nichts blockiert die Eingabe.</li>
+      </ul>
+    </section>
+
+    <section id="zellen">
+      <h2>Zellzustände</h2>
+      <p>Jeder Zustand unterscheidet sich in Helligkeit <em>und</em> Form. Die Füllungen von hell nach dunkel: angetippt, Ladesäule, Wunsch. Blau ist das Bestehende, Orange der Wunsch. Prüfen Sie es mit „Graustufen“ links.</p>
+      <div class="states sim" id="states"></div>
+      <h3>Zellen mit zwei Rollen</h3>
+      <div class="states sim" id="combos"></div>
+      <h3>Helligkeit der Füllungen</h3>
+      <div class="lum sim" aria-label="Helligkeitsvergleich">
+        <div style="background:var(--map)">Karte</div><div style="background:var(--accent-tint)">Angetippt</div><div style="background:var(--station-fill)">Ladesäule</div><div style="background:var(--accent);color:#fff">Wunsch</div>
+      </div>
+      <p class="t-caption">Leuchtdichte: Karte 72 % (Siedlung) bis 100 % (Straßen), angetippt 61 %, Ladesäule 34 %, Wunsch 16 %. Die angetippte Zelle hebt sich kaum von der Siedlungsfläche ab, deshalb trägt dort der gestrichelte Rand die Unterscheidung.</p>
+    </section>
+
+    <section id="farben">
+      <h2>Farben</h2>
+      <p>Eine Blau-Palette in fünf Stufen für alles Bestehende: Nachtblau für Text, Marineblau für Aktionen, ein abgedunkeltes Mittelblau für Kanten, Graublau für Ladesäulen-Zellen, Hellblau für Hinweise. Orange ist die einzige warme Farbe und gehört dem Wunsch der Teilnehmenden. Vier Werte sind abgeleitet, weil Mittelblau als Text nur 4,0:1 erreicht. Rot bleibt allein für Fehler. Die Kontrastwerte rechnet diese Seite live aus den Tokens aus.</p>
+      <div class="swatches" id="swatches"></div>
+      <p class="t-caption">Kein Dunkelmodus in Version 1: Die Kacheln von basemap.de sind hell, ein dunkles Sheet darüber würde blenden.</p>
+    </section>
+
+    <section id="schrift">
+      <h2>Schrift</h2>
+      <p>Systemschrift, keine eingebetteten Schriftdateien, kein CDN. Auf Apple-Geräten liefert <code>system-ui</code> automatisch San Francisco mit optischen Größen; SF-Pro-Dateien werden aus Lizenzgründen nicht eingebunden. Größen in <code>rem</code>, Laufweite je Stil.</p>
+      <div class="panel typespec">
+        <div class="row"><span class="t-caption">display<br>28 / 1,2 · 700 · −0,01em</span><p class="t-display">Wo fehlt Ihnen eine Ladesäule?</p></div>
+        <div class="row"><span class="t-caption">title<br>20 / 1,3 · 600 · −0,005em</span><p class="t-title">Ihr Auto und Ihr Stellplatz</p></div>
+        <div class="row"><span class="t-caption">body<br>16 / 1,5 · 400</span><p class="t-body">Wir speichern nur das 250-m-Quadrat, keine Adresse. Ihre Antwort geht an das Amt für Straßenbau und Erschließung.</p></div>
+        <div class="row"><span class="t-caption">label<br>14 / 1,43 · 600</span><span class="t-label">Wo parken Sie Ihr Auto meistens?</span></div>
+        <div class="row"><span class="t-caption">button<br>16 / 1,25 · 600</span><span style="font-weight:600">Wohnort bestätigen</span></div>
+        <div class="row"><span class="t-caption">caption<br>13 / 1,4 · +0,01em</span><p class="t-caption num">Noch 154 von 280 Zeichen</p></div>
+      </div>
+    </section>
+
+    <section id="bedienelemente">
+      <h2>Bedienelemente</h2>
+      <p>Ein Button-Stil: gefüllte Pille in Marineblau für die Hauptaktion, Textlink für alles andere. Jede Antippfläche ist mindestens 44px hoch. Buttons reagieren beim Aufsetzen mit einer leichten Verkleinerung.</p>
+      <div class="compgrid">
+        <div class="panel">
+          <span class="t-label">Haupt-Button</span>
+          <button type="button" class="btn">Wohnort bestätigen</button>
+          <button type="button" class="btn is-pressed">Gedrückt</button>
+          <button type="button" class="btn is-focus">Mit Tastaturfokus</button>
+          <button type="button" class="btn" disabled>Antwort senden</button>
+          <p class="t-caption">Gesperrt, bis der Schritt vollständig ist. Darunter steht, was fehlt.</p>
+        </div>
+        <div class="panel">
+          <span class="t-label">Auswahl als Zeile</span>
+          <fieldset>
+            <label class="opt"><input type="radio" name="demoEv" checked> Ich habe ein E-Auto</label>
+            <label class="opt"><input type="radio" name="demoEv"> Ich plane keins</label>
+          </fieldset>
+          <span class="t-label">Chips</span>
+          <div class="chips"><button type="button" class="chip" aria-pressed="true">Am Straßenrand</button><button type="button" class="chip" aria-pressed="false">Parkhaus</button></div>
+        </div>
+        <div class="panel">
+          <span class="t-label">Feld mit Fehler</span>
+          <div class="field">
+            <label class="t-label" for="demoTa">Möchten Sie noch etwas sagen? (freiwillig)</label>
+            <textarea id="demoTa" class="err" aria-describedby="demoErr">Hier steht ein sehr langer Kommentar …</textarea>
+            <p class="err-msg" id="demoErr">Der Text ist 12 Zeichen zu lang. Bitte kürzen Sie ihn auf 280 Zeichen.</p>
+          </div>
+          <button type="button" class="link">Zurück</button>
+        </div>
+      </div>
+      <h3>Rückmeldungen</h3>
+      <div class="panel scroll-x">
+        <table>
+          <thead><tr><th>Art</th><th>Wann</th><th>Beispiel</th></tr></thead>
+          <tbody>
+            <tr><td>Status</td><td>Während etwas läuft</td><td>Button zeigt „Wird gesendet …“ und ist gesperrt.</td></tr>
+            <tr><td>Erledigt</td><td>Nach dem Speichern</td><td>Danke. Ihre Antwort ist gespeichert. Die Ergebnisse gehen nach Ende der Befragung an das ASE.</td></tr>
+            <tr><td>Hinweis</td><td>Bevor ein Problem entsteht</td><td>Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen.</td></tr>
+            <tr><td>Fehler</td><td>Wenn etwas fehlt</td><td>Bitte wählen Sie, ob Sie ein E-Auto haben.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="bewegung">
+      <h2>Bottom-Sheet und Bewegung</h2>
+      <p>Das Formular liegt als Sheet über der Karte und rastet an drei Punkten. Es folgt dem Finger 1:1, rechnet beim Loslassen aus dem Schwung den Endpunkt hoch und läuft mit derselben Geschwindigkeit als Feder weiter. Wer es in der Bewegung greift, hält es fest.</p>
+      <div class="detents">
+        <div class="state"><div class="mini"><div class="gridbg"></div><div class="sh" style="height:30%"></div></div><span class="t-label">Klein</span><span class="t-caption">Schritte 1 und 3. Überschrift und Button sichtbar, Karte frei.</span></div>
+        <div class="state"><div class="mini"><div class="gridbg"></div><div class="sh" style="height:50%"></div></div><span class="t-label">Mittel</span><span class="t-caption">Startansicht und Danke.</span></div>
+        <div class="state"><div class="mini"><div class="gridbg"></div><div class="sh" style="height:94%"></div></div><span class="t-label">Groß</span><span class="t-caption">Schritt 2, das Formular.</span></div>
+      </div>
+      <div class="panel scroll-x">
+        <table>
+          <thead><tr><th>Bewegung</th><th>Dämpfung</th><th>Ansprechzeit</th><th>Warum</th></tr></thead>
+          <tbody>
+            <tr><td>Sheet nach einem Wisch</td><td class="num">0,8</td><td class="num">0,3 s</td><td>Der Finger hat Schwung gegeben, leichtes Nachfedern passt.</td></tr>
+            <tr><td>Sheet beim Schrittwechsel</td><td class="num">1,0</td><td class="num">0,35 s</td><td>Kein Schwung vorher, also kein Überschwingen.</td></tr>
+            <tr><td>Button gedrückt</td><td colspan="2"><code>scale(0.97)</code> in 100 ms</td><td>Reaktion beim Aufsetzen, nicht erst beim Loslassen.</td></tr>
+            <tr><td>Schrittwechsel</td><td colspan="2">von rechts herein, zurück nach rechts</td><td>Gleicher Weg hin und zurück.</td></tr>
+            <tr><td>Bewegung reduziert</td><td colspan="2">Überblenden in 150 ms</td><td>Kein Schieben, kein Federn.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="t-caption">Endpunkt = Position + (v / 1000) · 0,998 / (1 − 0,998). Umsetzung ohne neue Abhängigkeit: eine kleine Federfunktion mit <code>requestAnimationFrame</code>, so wie im Prototyp links.</p>
+    </section>
+
+    <section id="material">
+      <h2>Material</h2>
+      <p>Legende und Kartenknöpfe sind halbtransparent (Weiß zu 92 % mit Weichzeichner). Das Sheet bleibt deckend, weil das Formular volle Lesbarkeit braucht. Mit 92 % bleibt der Hilfstext auch über schwarzen Kartenstellen deutlich über 4,5:1 (Werte unten, live berechnet).</p>
+      <div class="glassdemo">
+        <div class="gd" style="background:var(--map)"><div class="glass" id="gd1">Ladesäule vorhanden</div></div>
+        <div class="gd" style="background:#ffffff"><div class="glass" id="gd2">Ladesäule vorhanden</div></div>
+        <div class="gd" style="background:#3a3a3a"><div class="glass" id="gd3">Ladesäule vorhanden</div></div>
+      </div>
+      <p class="t-caption num" id="gdNote"></p>
+    </section>
+
+    <section id="sprache">
+      <h2>Sprache</h2>
+      <p>Anrede „Sie“, einfache Sprache, kurze Sätze. Buttons nennen die Handlung, Überschriften die Sache. Nutzen ehrlich benennen: Die Ergebnisse gehen an das ASE und fließen in die Planung ein. Keine Zusage, dass ein Wunsch umgesetzt wird.</p>
+      <div class="panel scroll-x">
+        <table class="do-dont">
+          <thead><tr><th>So</th><th>Nicht so</th></tr></thead>
+          <tbody>
+            <tr><td>Ihre Antwort geht an das Amt für Straßenbau und Erschließung.</td><td>Ihre Stimme entscheidet, wo die nächste Ladesäule steht!</td></tr>
+            <tr><td>Wählen Sie bis zu 3 Orte, an denen Ihnen eine Ladesäule fehlt.</td><td>Markieren Sie Ihre Wunsch-Locations.</td></tr>
+            <tr><td>Das hat nicht geklappt. Bitte versuchen Sie es in ein paar Minuten erneut.</td><td>Error 429: Too many requests.</td></tr>
+            <tr><td>Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen.</td><td>Maximum erreicht.</td></tr>
+            <tr><td>Antwort senden</td><td>Absenden / Fertig!</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="print">
+      <h2>Flyer und Plakat</h2>
+      <p>Große Fläche in Marineblau, der Titel groß in Weiß. Das Raster trägt das Motiv: Wunschzellen orange mit Nummer, Ladesäulen-Zellen graublau. Die Nummern halten es auch schwarz-weiß kopiert lesbar. Der QR-Code im orangen Rahmen ist der eine Aufruf.</p>
+      <div class="flyer sim">
+        <div class="a">
+          <span class="wordmark" style="color:#fff"><b>Ladewunsch</b> <span>Sossenheim</span></span>
+          <h3>Wo fehlt Ihnen eine Ladesäule?</h3>
+          <svg id="flyerGrid" viewBox="0 0 200 120" aria-hidden="true" style="width:100%;height:auto"></svg>
+        </div>
+        <div class="b">
+          <p>Tippen Sie auf der Karte an, wo Sie wohnen und wo Ihnen eine öffentliche Ladesäule fehlt. 3 Schritte, keine Anmeldung.</p>
+          <div class="qr"><span class="t-caption" style="text-align:center">QR-Code zur Befragung</span></div>
+          <p class="t-caption">Eine Befragung der Frankfurt UAS · Die Ergebnisse gehen an das ASE der Stadt Frankfurt · Teilnahme bis <b>[Datum offen]</b></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="barrierefreiheit">
+      <h2>Barrierefreiheit</h2>
+      <ul>
+        <li>Text mindestens 4,5:1, Kanten und bedienbare Flächen mindestens 3:1. Deshalb ist die Rasterkante jetzt <code>grid</code> statt <code>line</code>.</li>
+        <li>Antippflächen mindestens 44 × 44px, mit mindestens 8px Abstand. Eingabefelder mindestens 16px Schrift.</li>
+        <li>Nie Farbe allein: Nummern, dicker Rand, Punkt, gestrichelter Rand. Die Legende benennt jeden Zustand.</li>
+        <li>Fokusrahmen 2px in Marineblau mit 2px Abstand, auch auf dem marineblauen Button sichtbar.</li>
+        <li>Karte per Tastatur: Pfeiltasten bewegen den Rahmen, Eingabetaste wählt, der Zustand wird angesagt. Offen ist noch, wie man ein Quadrat ohne Kartenbild verständlich benennt.</li>
+        <li>Reagiert auf „Bewegung reduzieren“, „Transparenz reduzieren“ und „Mehr Kontrast“ (links zum Umschalten).</li>
+      </ul>
+    </section>
+
+    <section id="aenderungen">
+      <h2>Was sich geändert hat</h2>
+      <ul class="changes">
+        <li><b>Farben:</b> Blau-Palette in fünf Stufen statt Petrol für alles Bestehende; Orange bleibt als einzige warme Farbe für den Wunsch.</li>
+        <li><b>Rasterkante:</b> neues Token <code>grid</code>, weil <code>line</code> auf der grauen Karte nur 1,0:1 erreicht.</li>
+        <li><b>Zellzustände:</b> „Angetippt“ mit gestricheltem Rand; Regeln für Zellen mit zwei Rollen.</li>
+        <li><b>Antippen:</b> Rückmeldung beim Aufsetzen, Auswahl beim Loslassen, ab 10px Bewegung wird verschoben.</li>
+        <li><b>Bottom-Sheet:</b> drei Rastpunkte, Schwung, unterbrechbar, Tippen auf den Griff als Alternative.</li>
+        <li><b>Material:</b> Legende halbtransparent mit gemessener Mindestdeckkraft, Sheet deckend.</li>
+        <li><b>Schrift:</b> Laufweite je Stil, <code>rem</code>, Tabellenziffern.</li>
+        <li><b>Sprache:</b> Regeln für Buttons und Überschriften, vier Arten von Rückmeldung.</li>
+        <li><b>Layout:</b> kompletter Ablauf, sicherer Bereich am iPhone, Seitenleiste ab 768px.</li>
+      </ul>
+      <p class="t-caption foot">Nicht übernommen: Fotos, große Hero-Bereiche und Effekte aus dem Taste-Skill. Sie sind für Firmen-Webseiten gedacht und passen nicht zu einem Kartentool.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+const GEO = {"w":1307.7,"h":1076.0,"z":15,"ox":4393475.57,"oy":2840012.56,"cells":[{"id":"CRS3035RES250mN3000500E4217250","n":3000500,"e":4217250,"p":[[132.6,1034.4],[131.0,952.8],[49.6,954.4],[51.1,1036.0]]},{"id":"CRS3035RES250mN3000750E4217250","n":3000750,"e":4217250,"p":[[131.0,952.8],[129.4,871.1],[48.0,872.7],[49.6,954.4]]},{"id":"CRS3035RES250mN3001000E4217250","n":3001000,"e":4217250,"p":[[129.4,871.1],[127.8,789.5],[46.4,791.1],[48.0,872.7]]},{"id":"CRS3035RES250mN3001250E4217250","n":3001250,"e":4217250,"p":[[127.8,789.5],[126.2,707.8],[44.8,709.4],[46.4,791.1]]},{"id":"CRS3035RES250mN3001500E4217250","n":3001500,"e":4217250,"p":[[126.2,707.8],[124.6,626.1],[43.2,627.7],[44.8,709.4]]},{"id":"CRS3035RES250mN3001750E4217250","n":3001750,"e":4217250,"p":[[124.6,626.1],[123.0,544.5],[41.6,546.1],[43.2,627.7]]},{"id":"CRS3035RES250mN3002000E4217250","n":3002000,"e":4217250,"p":[[123.0,544.5],[121.4,462.8],[40.0,464.4],[41.6,546.1]]},{"id":"CRS3035RES250mN3000500E4217500","n":3000500,"e":4217500,"p":[[214.0,1032.8],[212.4,951.2],[131.0,952.8],[132.6,1034.4]]},{"id":"CRS3035RES250mN3000750E4217500","n":3000750,"e":4217500,"p":[[212.4,951.2],[210.8,869.5],[129.4,871.1],[131.0,952.8]]},{"id":"CRS3035RES250mN3001000E4217500","n":3001000,"e":4217500,"p":[[210.8,869.5],[209.2,787.8],[127.8,789.5],[129.4,871.1]]},{"id":"CRS3035RES250mN3001250E4217500","n":3001250,"e":4217500,"p":[[209.2,787.8],[207.6,706.2],[126.2,707.8],[127.8,789.5]]},{"id":"CRS3035RES250mN3001500E4217500","n":3001500,"e":4217500,"p":[[207.6,706.2],[206.0,624.5],[124.6,626.1],[126.2,707.8]]},{"id":"CRS3035RES250mN3001750E4217500","n":3001750,"e":4217500,"p":[[206.0,624.5],[204.5,542.8],[123.0,544.5],[124.6,626.1]]},{"id":"CRS3035RES250mN3002000E4217500","n":3002000,"e":4217500,"p":[[204.5,542.8],[202.9,461.2],[121.4,462.8],[123.0,544.5]]},{"id":"CRS3035RES250mN3002250E4217500","n":3002250,"e":4217500,"p":[[202.9,461.2],[201.3,379.5],[119.9,381.1],[121.4,462.8]]},{"id":"CRS3035RES250mN3000750E4217750","n":3000750,"e":4217750,"p":[[293.8,949.6],[292.2,867.9],[210.8,869.5],[212.4,951.2]]},{"id":"CRS3035RES250mN3001000E4217750","n":3001000,"e":4217750,"p":[[292.2,867.9],[290.6,786.2],[209.2,787.8],[210.8,869.5]]},{"id":"CRS3035RES250mN3001250E4217750","n":3001250,"e":4217750,"p":[[290.6,786.2],[289.1,704.6],[207.6,706.2],[209.2,787.8]]},{"id":"CRS3035RES250mN3001500E4217750","n":3001500,"e":4217750,"p":[[289.1,704.6],[287.5,622.9],[206.0,624.5],[207.6,706.2]]},{"id":"CRS3035RES250mN3001750E4217750","n":3001750,"e":4217750,"p":[[287.5,622.9],[285.9,541.2],[204.5,542.8],[206.0,624.5]]},{"id":"CRS3035RES250mN3002000E4217750","n":3002000,"e":4217750,"p":[[285.9,541.2],[284.3,459.6],[202.9,461.2],[204.5,542.8]]},{"id":"CRS3035RES250mN3002250E4217750","n":3002250,"e":4217750,"p":[[284.3,459.6],[282.7,377.9],[201.3,379.5],[202.9,461.2]]},{"id":"CRS3035RES250mN3000500E4218000","n":3000500,"e":4218000,"p":[[376.8,1029.6],[375.2,948.0],[293.8,949.6],[295.4,1031.2]]},{"id":"CRS3035RES250mN3000750E4218000","n":3000750,"e":4218000,"p":[[375.2,948.0],[373.6,866.3],[292.2,867.9],[293.8,949.6]]},{"id":"CRS3035RES250mN3001000E4218000","n":3001000,"e":4218000,"p":[[373.6,866.3],[372.1,784.6],[290.6,786.2],[292.2,867.9]]},{"id":"CRS3035RES250mN3001250E4218000","n":3001250,"e":4218000,"p":[[372.1,784.6],[370.5,703.0],[289.1,704.6],[290.6,786.2]]},{"id":"CRS3035RES250mN3001500E4218000","n":3001500,"e":4218000,"p":[[370.5,703.0],[368.9,621.3],[287.5,622.9],[289.1,704.6]]},{"id":"CRS3035RES250mN3001750E4218000","n":3001750,"e":4218000,"p":[[368.9,621.3],[367.3,539.6],[285.9,541.2],[287.5,622.9]]},{"id":"CRS3035RES250mN3002000E4218000","n":3002000,"e":4218000,"p":[[367.3,539.6],[365.8,458.0],[284.3,459.6],[285.9,541.2]]},{"id":"CRS3035RES250mN3002250E4218000","n":3002250,"e":4218000,"p":[[365.8,458.0],[364.2,376.3],[282.7,377.9],[284.3,459.6]]},{"id":"CRS3035RES250mN3002500E4218000","n":3002500,"e":4218000,"p":[[364.2,376.3],[362.6,294.6],[281.2,296.2],[282.7,377.9]]},{"id":"CRS3035RES250mN3000500E4218250","n":3000500,"e":4218250,"p":[[458.2,1028.0],[456.6,946.4],[375.2,948.0],[376.8,1029.6]]},{"id":"CRS3035RES250mN3000750E4218250","n":3000750,"e":4218250,"p":[[456.6,946.4],[455.1,864.7],[373.6,866.3],[375.2,948.0]]},{"id":"CRS3035RES250mN3001000E4218250","n":3001000,"e":4218250,"p":[[455.1,864.7],[453.5,783.0],[372.1,784.6],[373.6,866.3]]},{"id":"CRS3035RES250mN3001250E4218250","n":3001250,"e":4218250,"p":[[453.5,783.0],[451.9,701.4],[370.5,703.0],[372.1,784.6]]},{"id":"CRS3035RES250mN3001500E4218250","n":3001500,"e":4218250,"p":[[451.9,701.4],[450.3,619.7],[368.9,621.3],[370.5,703.0]]},{"id":"CRS3035RES250mN3001750E4218250","n":3001750,"e":4218250,"p":[[450.3,619.7],[448.8,538.0],[367.3,539.6],[368.9,621.3]]},{"id":"CRS3035RES250mN3002000E4218250","n":3002000,"e":4218250,"p":[[448.8,538.0],[447.2,456.4],[365.8,458.0],[367.3,539.6]]},{"id":"CRS3035RES250mN3002250E4218250","n":3002250,"e":4218250,"p":[[447.2,456.4],[445.6,374.7],[364.2,376.3],[365.8,458.0]]},{"id":"CRS3035RES250mN3002500E4218250","n":3002500,"e":4218250,"p":[[445.6,374.7],[444.1,293.0],[362.6,294.6],[364.2,376.3]]},{"id":"CRS3035RES250mN3002750E4218250","n":3002750,"e":4218250,"p":[[444.1,293.0],[442.5,211.3],[361.0,212.9],[362.6,294.6]]},{"id":"CRS3035RES250mN3000500E4218500","n":3000500,"e":4218500,"p":[[539.6,1026.4],[538.1,944.8],[456.6,946.4],[458.2,1028.0]]},{"id":"CRS3035RES250mN3000750E4218500","n":3000750,"e":4218500,"p":[[538.1,944.8],[536.5,863.1],[455.1,864.7],[456.6,946.4]]},{"id":"CRS3035RES250mN3001000E4218500","n":3001000,"e":4218500,"p":[[536.5,863.1],[534.9,781.4],[453.5,783.0],[455.1,864.7]]},{"id":"CRS3035RES250mN3001250E4218500","n":3001250,"e":4218500,"p":[[534.9,781.4],[533.3,699.8],[451.9,701.4],[453.5,783.0]]},{"id":"CRS3035RES250mN3001500E4218500","n":3001500,"e":4218500,"p":[[533.3,699.8],[531.8,618.1],[450.3,619.7],[451.9,701.4]]},{"id":"CRS3035RES250mN3001750E4218500","n":3001750,"e":4218500,"p":[[531.8,618.1],[530.2,536.4],[448.8,538.0],[450.3,619.7]]},{"id":"CRS3035RES250mN3002000E4218500","n":3002000,"e":4218500,"p":[[530.2,536.4],[528.6,454.8],[447.2,456.4],[448.8,538.0]]},{"id":"CRS3035RES250mN3002250E4218500","n":3002250,"e":4218500,"p":[[528.6,454.8],[527.1,373.1],[445.6,374.7],[447.2,456.4]]},{"id":"CRS3035RES250mN3002500E4218500","n":3002500,"e":4218500,"p":[[527.1,373.1],[525.5,291.4],[444.1,293.0],[445.6,374.7]]},{"id":"CRS3035RES250mN3002750E4218500","n":3002750,"e":4218500,"p":[[525.5,291.4],[523.9,209.7],[442.5,211.3],[444.1,293.0]]},{"id":"CRS3035RES250mN3000500E4218750","n":3000500,"e":4218750,"p":[[621.0,1024.8],[619.5,943.2],[538.1,944.8],[539.6,1026.4]]},{"id":"CRS3035RES250mN3000750E4218750","n":3000750,"e":4218750,"p":[[619.5,943.2],[617.9,861.5],[536.5,863.1],[538.1,944.8]]},{"id":"CRS3035RES250mN3001000E4218750","n":3001000,"e":4218750,"p":[[617.9,861.5],[616.3,779.9],[534.9,781.4],[536.5,863.1]]},{"id":"CRS3035RES250mN3001250E4218750","n":3001250,"e":4218750,"p":[[616.3,779.9],[614.8,698.2],[533.3,699.8],[534.9,781.4]]},{"id":"CRS3035RES250mN3001500E4218750","n":3001500,"e":4218750,"p":[[614.8,698.2],[613.2,616.5],[531.8,618.1],[533.3,699.8]]},{"id":"CRS3035RES250mN3001750E4218750","n":3001750,"e":4218750,"p":[[613.2,616.5],[611.6,534.9],[530.2,536.4],[531.8,618.1]]},{"id":"CRS3035RES250mN3002000E4218750","n":3002000,"e":4218750,"p":[[611.6,534.9],[610.1,453.2],[528.6,454.8],[530.2,536.4]]},{"id":"CRS3035RES250mN3002250E4218750","n":3002250,"e":4218750,"p":[[610.1,453.2],[608.5,371.5],[527.1,373.1],[528.6,454.8]]},{"id":"CRS3035RES250mN3002500E4218750","n":3002500,"e":4218750,"p":[[608.5,371.5],[606.9,289.8],[525.5,291.4],[527.1,373.1]]},{"id":"CRS3035RES250mN3002750E4218750","n":3002750,"e":4218750,"p":[[606.9,289.8],[605.4,208.1],[523.9,209.7],[525.5,291.4]]},{"id":"CRS3035RES250mN3003000E4218750","n":3003000,"e":4218750,"p":[[605.4,208.1],[603.8,126.4],[522.4,128.0],[523.9,209.7]]},{"id":"CRS3035RES250mN3000500E4219000","n":3000500,"e":4219000,"p":[[702.4,1023.2],[700.9,941.6],[619.5,943.2],[621.0,1024.8]]},{"id":"CRS3035RES250mN3000750E4219000","n":3000750,"e":4219000,"p":[[700.9,941.6],[699.3,859.9],[617.9,861.5],[619.5,943.2]]},{"id":"CRS3035RES250mN3001000E4219000","n":3001000,"e":4219000,"p":[[699.3,859.9],[697.8,778.3],[616.3,779.9],[617.9,861.5]]},{"id":"CRS3035RES250mN3001250E4219000","n":3001250,"e":4219000,"p":[[697.8,778.3],[696.2,696.6],[614.8,698.2],[616.3,779.9]]},{"id":"CRS3035RES250mN3001500E4219000","n":3001500,"e":4219000,"p":[[696.2,696.6],[694.6,614.9],[613.2,616.5],[614.8,698.2]]},{"id":"CRS3035RES250mN3001750E4219000","n":3001750,"e":4219000,"p":[[694.6,614.9],[693.1,533.3],[611.6,534.9],[613.2,616.5]]},{"id":"CRS3035RES250mN3002000E4219000","n":3002000,"e":4219000,"p":[[693.1,533.3],[691.5,451.6],[610.1,453.2],[611.6,534.9]]},{"id":"CRS3035RES250mN3002250E4219000","n":3002250,"e":4219000,"p":[[691.5,451.6],[690.0,369.9],[608.5,371.5],[610.1,453.2]]},{"id":"CRS3035RES250mN3002500E4219000","n":3002500,"e":4219000,"p":[[690.0,369.9],[688.4,288.2],[606.9,289.8],[608.5,371.5]]},{"id":"CRS3035RES250mN3002750E4219000","n":3002750,"e":4219000,"p":[[688.4,288.2],[686.8,206.5],[605.4,208.1],[606.9,289.8]]},{"id":"CRS3035RES250mN3003000E4219000","n":3003000,"e":4219000,"p":[[686.8,206.5],[685.3,124.9],[603.8,126.4],[605.4,208.1]]},{"id":"CRS3035RES250mN3003250E4219000","n":3003250,"e":4219000,"p":[[685.3,124.9],[683.7,43.2],[602.2,44.7],[603.8,126.4]]},{"id":"CRS3035RES250mN3000750E4219250","n":3000750,"e":4219250,"p":[[782.3,940.0],[780.7,858.4],[699.3,859.9],[700.9,941.6]]},{"id":"CRS3035RES250mN3001000E4219250","n":3001000,"e":4219250,"p":[[780.7,858.4],[779.2,776.7],[697.8,778.3],[699.3,859.9]]},{"id":"CRS3035RES250mN3001250E4219250","n":3001250,"e":4219250,"p":[[779.2,776.7],[777.6,695.0],[696.2,696.6],[697.8,778.3]]},{"id":"CRS3035RES250mN3001500E4219250","n":3001500,"e":4219250,"p":[[777.6,695.0],[776.1,613.4],[694.6,614.9],[696.2,696.6]]},{"id":"CRS3035RES250mN3001750E4219250","n":3001750,"e":4219250,"p":[[776.1,613.4],[774.5,531.7],[693.1,533.3],[694.6,614.9]]},{"id":"CRS3035RES250mN3002000E4219250","n":3002000,"e":4219250,"p":[[774.5,531.7],[773.0,450.0],[691.5,451.6],[693.1,533.3]]},{"id":"CRS3035RES250mN3002250E4219250","n":3002250,"e":4219250,"p":[[773.0,450.0],[771.4,368.3],[690.0,369.9],[691.5,451.6]]},{"id":"CRS3035RES250mN3002500E4219250","n":3002500,"e":4219250,"p":[[771.4,368.3],[769.8,286.7],[688.4,288.2],[690.0,369.9]]},{"id":"CRS3035RES250mN3002750E4219250","n":3002750,"e":4219250,"p":[[769.8,286.7],[768.3,205.0],[686.8,206.5],[688.4,288.2]]},{"id":"CRS3035RES250mN3003000E4219250","n":3003000,"e":4219250,"p":[[768.3,205.0],[766.7,123.3],[685.3,124.9],[686.8,206.5]]},{"id":"CRS3035RES250mN3003250E4219250","n":3003250,"e":4219250,"p":[[766.7,123.3],[765.2,41.6],[683.7,43.2],[685.3,124.9]]},{"id":"CRS3035RES250mN3000750E4219500","n":3000750,"e":4219500,"p":[[863.7,938.4],[862.2,856.8],[780.7,858.4],[782.3,940.0]]},{"id":"CRS3035RES250mN3001000E4219500","n":3001000,"e":4219500,"p":[[862.2,856.8],[860.6,775.1],[779.2,776.7],[780.7,858.4]]},{"id":"CRS3035RES250mN3001250E4219500","n":3001250,"e":4219500,"p":[[860.6,775.1],[859.1,693.4],[777.6,695.0],[779.2,776.7]]},{"id":"CRS3035RES250mN3001500E4219500","n":3001500,"e":4219500,"p":[[859.1,693.4],[857.5,611.8],[776.1,613.4],[777.6,695.0]]},{"id":"CRS3035RES250mN3001750E4219500","n":3001750,"e":4219500,"p":[[857.5,611.8],[856.0,530.1],[774.5,531.7],[776.1,613.4]]},{"id":"CRS3035RES250mN3002000E4219500","n":3002000,"e":4219500,"p":[[856.0,530.1],[854.4,448.4],[773.0,450.0],[774.5,531.7]]},{"id":"CRS3035RES250mN3002250E4219500","n":3002250,"e":4219500,"p":[[854.4,448.4],[852.8,366.8],[771.4,368.3],[773.0,450.0]]},{"id":"CRS3035RES250mN3002500E4219500","n":3002500,"e":4219500,"p":[[852.8,366.8],[851.3,285.1],[769.8,286.7],[771.4,368.3]]},{"id":"CRS3035RES250mN3002750E4219500","n":3002750,"e":4219500,"p":[[851.3,285.1],[849.7,203.4],[768.3,205.0],[769.8,286.7]]},{"id":"CRS3035RES250mN3003000E4219500","n":3003000,"e":4219500,"p":[[849.7,203.4],[848.2,121.7],[766.7,123.3],[768.3,205.0]]},{"id":"CRS3035RES250mN3003250E4219500","n":3003250,"e":4219500,"p":[[848.2,121.7],[846.6,40.0],[765.2,41.6],[766.7,123.3]]},{"id":"CRS3035RES250mN3001000E4219750","n":3001000,"e":4219750,"p":[[943.6,855.2],[942.0,773.5],[860.6,775.1],[862.2,856.8]]},{"id":"CRS3035RES250mN3001250E4219750","n":3001250,"e":4219750,"p":[[942.0,773.5],[940.5,691.9],[859.1,693.4],[860.6,775.1]]},{"id":"CRS3035RES250mN3001500E4219750","n":3001500,"e":4219750,"p":[[940.5,691.9],[938.9,610.2],[857.5,611.8],[859.1,693.4]]},{"id":"CRS3035RES250mN3001750E4219750","n":3001750,"e":4219750,"p":[[938.9,610.2],[937.4,528.5],[856.0,530.1],[857.5,611.8]]},{"id":"CRS3035RES250mN3002000E4219750","n":3002000,"e":4219750,"p":[[937.4,528.5],[935.8,446.9],[854.4,448.4],[856.0,530.1]]},{"id":"CRS3035RES250mN3002250E4219750","n":3002250,"e":4219750,"p":[[935.8,446.9],[934.3,365.2],[852.8,366.8],[854.4,448.4]]},{"id":"CRS3035RES250mN3002500E4219750","n":3002500,"e":4219750,"p":[[934.3,365.2],[932.7,283.5],[851.3,285.1],[852.8,366.8]]},{"id":"CRS3035RES250mN3002750E4219750","n":3002750,"e":4219750,"p":[[932.7,283.5],[931.2,201.8],[849.7,203.4],[851.3,285.1]]},{"id":"CRS3035RES250mN3003000E4219750","n":3003000,"e":4219750,"p":[[931.2,201.8],[929.6,120.1],[848.2,121.7],[849.7,203.4]]},{"id":"CRS3035RES250mN3001000E4220000","n":3001000,"e":4220000,"p":[[1025.0,853.6],[1023.5,772.0],[942.0,773.5],[943.6,855.2]]},{"id":"CRS3035RES250mN3001250E4220000","n":3001250,"e":4220000,"p":[[1023.5,772.0],[1021.9,690.3],[940.5,691.9],[942.0,773.5]]},{"id":"CRS3035RES250mN3001500E4220000","n":3001500,"e":4220000,"p":[[1021.9,690.3],[1020.4,608.6],[938.9,610.2],[940.5,691.9]]},{"id":"CRS3035RES250mN3001750E4220000","n":3001750,"e":4220000,"p":[[1020.4,608.6],[1018.8,527.0],[937.4,528.5],[938.9,610.2]]},{"id":"CRS3035RES250mN3002000E4220000","n":3002000,"e":4220000,"p":[[1018.8,527.0],[1017.3,445.3],[935.8,446.9],[937.4,528.5]]},{"id":"CRS3035RES250mN3002250E4220000","n":3002250,"e":4220000,"p":[[1017.3,445.3],[1015.7,363.6],[934.3,365.2],[935.8,446.9]]},{"id":"CRS3035RES250mN3002500E4220000","n":3002500,"e":4220000,"p":[[1015.7,363.6],[1014.2,281.9],[932.7,283.5],[934.3,365.2]]},{"id":"CRS3035RES250mN3002750E4220000","n":3002750,"e":4220000,"p":[[1014.2,281.9],[1012.6,200.2],[931.2,201.8],[932.7,283.5]]},{"id":"CRS3035RES250mN3001000E4220250","n":3001000,"e":4220250,"p":[[1106.4,852.1],[1104.9,770.4],[1023.5,772.0],[1025.0,853.6]]},{"id":"CRS3035RES250mN3001250E4220250","n":3001250,"e":4220250,"p":[[1104.9,770.4],[1103.3,688.7],[1021.9,690.3],[1023.5,772.0]]},{"id":"CRS3035RES250mN3001500E4220250","n":3001500,"e":4220250,"p":[[1103.3,688.7],[1101.8,607.1],[1020.4,608.6],[1021.9,690.3]]},{"id":"CRS3035RES250mN3001750E4220250","n":3001750,"e":4220250,"p":[[1101.8,607.1],[1100.3,525.4],[1018.8,527.0],[1020.4,608.6]]},{"id":"CRS3035RES250mN3002000E4220250","n":3002000,"e":4220250,"p":[[1100.3,525.4],[1098.7,443.7],[1017.3,445.3],[1018.8,527.0]]},{"id":"CRS3035RES250mN3002250E4220250","n":3002250,"e":4220250,"p":[[1098.7,443.7],[1097.2,362.0],[1015.7,363.6],[1017.3,445.3]]},{"id":"CRS3035RES250mN3002500E4220250","n":3002500,"e":4220250,"p":[[1097.2,362.0],[1095.6,280.4],[1014.2,281.9],[1015.7,363.6]]},{"id":"CRS3035RES250mN3001000E4220500","n":3001000,"e":4220500,"p":[[1187.9,850.5],[1186.3,768.8],[1104.9,770.4],[1106.4,852.1]]},{"id":"CRS3035RES250mN3001250E4220500","n":3001250,"e":4220500,"p":[[1186.3,768.8],[1184.8,687.2],[1103.3,688.7],[1104.9,770.4]]},{"id":"CRS3035RES250mN3001500E4220500","n":3001500,"e":4220500,"p":[[1184.8,687.2],[1183.2,605.5],[1101.8,607.1],[1103.3,688.7]]},{"id":"CRS3035RES250mN3001750E4220500","n":3001750,"e":4220500,"p":[[1183.2,605.5],[1181.7,523.8],[1100.3,525.4],[1101.8,607.1]]},{"id":"CRS3035RES250mN3001250E4220750","n":3001250,"e":4220750,"p":[[1267.7,767.3],[1266.2,685.6],[1184.8,687.2],[1186.3,768.8]]}],"stations":{"CRS3035RES250mN3002250E4219750":1,"CRS3035RES250mN3002250E4219000":3,"CRS3035RES250mN3002500E4219750":1,"CRS3035RES250mN3002500E4219500":8,"CRS3035RES250mN3003000E4219000":2},"spoints":[[868.8,444.5],[662.9,438.4],[662.9,438.4],[662.9,438.4],[897.4,343.2],[782.0,317.3],[782.0,317.2],[782.0,317.2],[782.0,317.2],[782.0,317.2],[782.0,317.2],[782.0,317.2],[782.0,317.2],[654.0,159.8],[654.0,159.8]],"boundary":[[897.6,223.0],[904.5,227.1],[931.8,226.1],[988.4,265.3],[992.1,267.9],[999.2,272.8],[1000.1,277.8],[1027.3,369.9],[1064.0,456.2],[1069.8,470.0],[1076.5,485.1],[1092.3,522.5],[1095.1,530.0],[1112.7,571.8],[1114.5,576.5],[1130.7,614.8],[1141.4,640.6],[1178.0,729.2],[1183.8,742.9],[1186.4,749.3],[1177.8,752.9],[1133.5,771.3],[1122.8,775.8],[1116.2,778.4],[1108.1,781.5],[1094.0,787.0],[1087.6,789.5],[1071.6,795.7],[1062.2,799.0],[997.5,822.8],[995.7,823.2],[995.5,823.3],[920.0,840.4],[898.2,844.5],[822.5,858.2],[777.7,868.0],[738.1,876.7],[704.1,895.5],[699.2,898.9],[634.2,948.8],[617.3,962.2],[574.1,994.7],[536.2,998.6],[524.7,994.5],[489.9,982.8],[465.0,984.1],[450.3,993.0],[447.3,988.1],[447.1,987.8],[426.9,954.8],[421.0,958.1],[392.2,956.0],[379.7,979.1],[379.5,979.4],[304.5,893.2],[304.3,893.0],[277.1,861.3],[240.1,816.4],[239.7,817.0],[223.9,844.7],[211.7,861.7],[202.6,874.3],[188.4,885.8],[188.2,886.0],[180.4,892.2],[136.2,965.3],[111.7,969.1],[111.0,969.2],[95.3,970.8],[92.3,971.3],[91.7,971.4],[90.0,962.0],[95.0,940.6],[95.1,940.4],[93.3,939.6],[92.9,939.4],[90.9,938.6],[95.0,925.5],[108.4,878.9],[109.0,877.2],[109.0,877.1],[109.3,876.0],[113.1,862.3],[133.0,793.6],[133.4,755.4],[133.4,755.3],[133.4,755.2],[95.3,761.6],[100.2,581.1],[100.3,576.4],[100.4,574.0],[100.5,571.7],[100.5,571.5],[101.7,535.7],[101.4,534.0],[101.5,533.1],[101.9,520.7],[102.0,518.3],[102.4,506.9],[102.6,499.5],[126.9,483.6],[172.9,453.4],[192.4,440.5],[192.6,440.4],[253.5,399.8],[271.4,387.8],[304.0,366.1],[306.3,369.1],[332.0,352.5],[349.9,340.9],[386.2,317.4],[386.8,317.8],[386.8,318.3],[387.1,318.1],[387.2,318.1],[387.5,317.8],[412.8,301.1],[413.5,300.6],[430.5,289.5],[467.4,265.4],[469.2,264.2],[487.6,252.1],[505.1,240.5],[507.0,239.3],[511.6,236.2],[519.3,231.2],[546.3,213.5],[556.8,206.6],[587.0,186.6],[620.8,164.3],[645.7,147.8],[646.4,147.4],[667.2,133.6],[696.7,114.5],[720.3,99.3],[724.0,96.9],[731.6,92.0],[747.3,81.8],[747.4,81.6],[751.1,78.9],[767.8,66.9],[775.4,61.4],[783.3,72.8],[793.8,96.0],[802.4,115.1],[806.6,124.5],[807.7,127.0],[812.2,136.2],[814.0,139.9],[814.3,140.3],[847.0,193.1],[865.2,204.5],[897.2,222.8],[897.6,223.0]]};
+const $ = (s) => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- Kontrast (WCAG) ---------- */
+function hexRgb(h) { h = h.replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+function lum(h) { return hexRgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); }
+function ratio(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function mix(fg, bg, a) { const f = hexRgb(fg), g = hexRgb(bg); return "#" + f.map((v, i) => Math.round(a * v + (1 - a) * g[i]).toString(16).padStart(2, "0")).join(""); }
+const fmt = (r) => r.toFixed(1).replace(".", ",") + ":1";
+
+const SW = [
+  ["--surface", "Seitenhintergrund", [["--ink", 4.5, "Text"], ["--ink-muted", 4.5, "Hilfstext"]]],
+  ["--surface-raised", "Sheet, Popups", [["--ink-muted", 4.5, "Hilfstext"], ["--brand", 4.5, "Link"]]],
+  ["--ink", "Text, Rand der Wohnzelle (#021024)", [["--map", 3, "zur Karte"]], "#fff"],
+  ["--ink-muted", "Hilfstexte, Quellen", [["--surface", 4.5, "auf surface"]], "#fff"],
+  ["--line", "Nur Trennlinien", [["--map", 3, "auf der Karte"]]],
+  ["--grid", "Rasterkanten, Feldrahmen (#4A78A8, abgedunkelt)", [["--map", 3, "zur Karte"], ["#ffffff", 3, "zu Weiß"]], "#fff"],
+  ["--brand", "Buttons, Links, Fokus, Marker (#052659)", [["#ffffff", 4.5, "weißer Text"]], "#fff"],
+  ["--brand-strong", "Hover des Haupt-Buttons (= ink)", [["#ffffff", 4.5, "weißer Text"]], "#fff"],
+  ["--brand-tint", "Hinweise, gewählte Antwort (#C1E8FF)", [["--ink", 4.5, "Text darauf"]]],
+  ["--station-fill", "Ladesäulen-Zellen (#7DA0CA)", [["--brand", 3, "Punkt darauf"], ["--ink", 3, "Rand Wohnort"]]],
+  ["--accent", "Wunschzellen, ein Aufruf (#B4500A)", [["#ffffff", 4.5, "weiße Nummer"]], "#fff"],
+  ["--accent-tint", "Angetippt, Wunsch-Hinweis (#F6C49B)", [["--ink", 4.5, "Text darauf"]]],
+  ["--danger", "Nur Fehlermeldungen", [["#ffffff", 4.5, "auf Weiß"]], "#fff"],
+];
+function renderSwatches() {
+  const host = $("#swatches"); host.innerHTML = "";
+  for (const [tok, role, checks, fg] of SW) {
+    const val = css(tok);
+    const lines = checks.map(([o, min, label]) => { const ov = o.startsWith("--") ? css(o) : o; const r = ratio(val, ov); return `<span>${label}: <span class="${r >= min ? "pass" : "fail"} num">${fmt(r)}</span> <span class="t-caption">(min. ${String(min).replace(".", ",")})</span></span>`; }).join("");
+    host.insertAdjacentHTML("beforeend", `<div class="sw"><div class="chipc" style="background:var(${tok});color:${fg || "var(--ink)"}">${tok.slice(2)}</div><div class="meta"><b><code>${val}</code></b><span class="t-caption">${role}</span>${lines}</div></div>`);
+  }
+}
+function renderGlassNote() {
+  const muted = css("--ink-muted");
+  const vals = [["Siedlung", css("--map")], ["Straße", "#ffffff"], ["dunkle Stelle", "#3a3a3a"]];
+  const opaque = document.documentElement.classList.contains("rt") ? 1 : 0.92;
+  $("#gdNote").textContent = "Hilfstext auf Glas: " + vals.map(([n, c]) => `${n} ${fmt(ratio(muted, mix("#ffffff", c, opaque)))}`).join(" · ") + (opaque === 1 ? " (deckend)" : " (92 %)");
+}
+
+/* ---------- Zustandskacheln ---------- */
+function tile(opts) {
+  const { fill = "none", stroke = "var(--grid)", sw = 1, dash = "", dot = false, dotPos = "c", num = "", home = false } = opts;
+  const d = dot ? `<circle cx="${dotPos === "c" ? 40 : 66}" cy="${dotPos === "c" ? 40 : 14}" r="7" fill="var(--brand)" stroke="#fff" stroke-width="2.5"/>` : "";
+  const n = num ? `<text x="40" y="41" fill="#fff" font-size="22" font-weight="700" text-anchor="middle" dominant-baseline="central">${num}</text>` : "";
+  const h = home ? `<rect x="1.5" y="1.5" width="77" height="77" fill="none" stroke="var(--ink)" stroke-width="3"/>` : "";
+  return `<svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true"><rect x="0.5" y="0.5" width="79" height="79" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>${home && fill !== "none" ? `<rect x="3.5" y="3.5" width="73" height="73" fill="none" stroke="#fff" stroke-width="1"/>` : ""}${h}${d}${n}</svg>`;
+}
+const STATES = [
+  ["Neutral", "Keine Füllung, 1px-Rand in Mittelblau.", { }],
+  ["Ladesäule vorhanden", "Graublau + runder Punkt.", { fill: "var(--station-fill)", dot: true }],
+  ["Angetippt", "Hellorange + gestrichelter Rand.", { fill: "var(--accent-tint)", stroke: "var(--accent)", sw: 2, dash: "6 4" }],
+  ["Wohnzelle", "Keine Füllung, 3px-Rand in Nachtblau.", { home: true, stroke: "var(--grid)" }],
+  ["Wunschzelle", "Orange (dunkel) + weiße Nummer.", { fill: "var(--accent)", stroke: "#fff", num: "1" }],
+];
+const COMBOS = [
+  ["Wunsch + Ladesäule", "Punkt wandert nach oben rechts.", { fill: "var(--accent)", stroke: "#fff", num: "2", dot: true, dotPos: "tr" }],
+  ["Wohnort + Wunsch", "Weißer Rand trennt Nachtblau von Orange (3,7:1).", { fill: "var(--accent)", stroke: "#fff", num: "1", home: true }],
+  ["Wohnort + Ladesäule", "Füllung, Punkt und dicker Rand.", { fill: "var(--station-fill)", dot: true, home: true }],
+];
+function renderStates() {
+  const put = (host, list) => { $(host).innerHTML = list.map(([t, c, o]) => `<div class="state"><div class="tile">${tile(o)}</div><span class="t-label">${t}</span><span class="t-caption">${c}</span></div>`).join(""); };
+  put("#states", STATES); put("#combos", COMBOS);
+}
+
+/* ---------- Flyer-Motiv aus echtem Raster ---------- */
+function renderFlyer() {
+  const svg = $("#flyerGrid"); const s = 200 / GEO.w;
+  svg.setAttribute("viewBox", `0 0 200 ${Math.round(GEO.h * s)}`);
+  const wishes = [GEO.cells[60].id, GEO.cells[34].id, GEO.cells[88].id];
+  let out = "";
+  GEO.cells.forEach((c) => {
+    const pts = c.p.map(([x, y]) => `${(x * s).toFixed(1)},${(y * s).toFixed(1)}`).join(" ");
+    const w = wishes.indexOf(c.id);
+    const fill = w >= 0 ? "#b4500a" : GEO.stations[c.id] ? "#7da0ca" : "none";
+    out += `<polygon points="${pts}" fill="${fill}" stroke="rgba(193,232,255,0.4)" stroke-width="0.6"/>`;
+    if (w >= 0) { const cx = c.p.reduce((a, p) => a + p[0], 0) / 4 * s, cy = c.p.reduce((a, p) => a + p[1], 0) / 4 * s; out += `<text x="${cx}" y="${cy}" fill="#fff" font-size="7" font-weight="700" text-anchor="middle" dominant-baseline="central">${w + 1}</text>`; }
+  });
+  svg.innerHTML = out;
+}
+
+/* ---------- Karte ---------- */
+const cells = GEO.cells.map((c) => ({ ...c, cx: c.p.reduce((a, p) => a + p[0], 0) / 4, cy: c.p.reduce((a, p) => a + p[1], 0) / 4 }));
+const byId = Object.fromEntries(cells.map((c) => [c.id, c]));
+const nList = [...new Set(cells.map((c) => c.n))].sort((a, b) => b - a), eList = [...new Set(cells.map((c) => c.e))].sort((a, b) => a - b);
+const key = (n, e) => n + "_" + e; const byNE = Object.fromEntries(cells.map((c) => [key(c.n, c.e), c]));
+const S = { step: 0, home: null, wishes: [], ev: "", parking: "", comment: "", hint: "", sending: false, focus: null };
+const view = { s: 1, tx: 0, ty: 0 };
+let TILES = false;   // nur im Mockup-Modus: echte Kacheln von basemap.de
+const world = $("#world"), map = $("#map"), phone = $("#phone");
+const polyEls = {};
+function buildMap() {
+  $("#bnd").setAttribute("d", "M" + GEO.boundary.map((p) => p.join(",")).join("L") + "Z");
+  const g = $("#cells");
+  for (const c of cells) {
+    const el = document.createElementNS(NS, "polygon");
+    el.setAttribute("points", c.p.map((p) => p.join(",")).join(" "));
+    el.setAttribute("class", "cell" + (GEO.stations[c.id] ? " st" : ""));
+    el.setAttribute("vector-effect", "non-scaling-stroke");
+    el.dataset.id = c.id; g.appendChild(el); polyEls[c.id] = el;
+  }
+  for (const id of ["homeRing", "focusRing"]) $("#" + id).setAttribute("vector-effect", "non-scaling-stroke");
+  centerOn(cells.reduce((a, c) => a + c.cx, 0) / cells.length, cells.reduce((a, c) => a + c.cy, 0) / cells.length);
+}
+function visibleMapH() { return Math.max(200, sheetY); }
+function centerOn(x, y) { view.tx = phone.clientWidth / 2 - x * view.s; view.ty = visibleMapH() / 2 - y * view.s; applyView(); }
+function applyView() {
+  world.setAttribute("transform", `translate(${view.tx},${view.ty}) scale(${view.s})`);
+  updateHint();
+  if (TILES) drawTiles();
+  drawMarks();
+}
+/* Hinweiszeile oben mittig (wie #zoom-hint in der App): Zoom-Hinweis unter Zoomstufe 15,
+   in Schritt 3 auch der Hinweis „schon 3 Orte“, weil er beim Tippen auf die Karte entsteht. */
+function updateHint() {
+  const msg = S.step === 3 && S.hint && S.hint !== "start" ? S.hint
+    : view.s < 0.999 ? "Zum Auswählen heranzoomen oder Quadrat antippen." : "";
+  $("#zoomHint").textContent = msg;
+  $("#zoomHint").hidden = !msg;
+}
+/* Kacheln basemap.de Web Raster Grau. Weltkoordinaten = Pixel bei Zoomstufe 15 minus (ox, oy). */
+const BASEMAP = "https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_grau/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png";
+function drawTiles() {
+  const z = Math.max(11, Math.min(18, Math.round(GEO.z + Math.log2(view.s))));
+  const T = 256 * 2 ** (GEO.z - z);
+  const W = phone.clientWidth, Hh = phone.clientHeight;
+  const gx0 = -view.tx / view.s + GEO.ox, gx1 = (W - view.tx) / view.s + GEO.ox;
+  const gy0 = -view.ty / view.s + GEO.oy, gy1 = (Hh - view.ty) / view.s + GEO.oy;
+  let out = "";
+  for (let i = Math.floor(gx0 / T); i <= Math.floor(gx1 / T); i++)
+    for (let j = Math.floor(gy0 / T); j <= Math.floor(gy1 / T); j++)
+      out += `<image href="${BASEMAP.replace("{z}", z).replace("{y}", j).replace("{x}", i)}" x="${i * T - GEO.ox}" y="${j * T - GEO.oy}" width="${T}" height="${T}" preserveAspectRatio="none"/>`;
+  $("#tiles").innerHTML = out;
+}
+function drawMarks() {
+  const r = 5 / view.s, fs = 20 / view.s;   // Punkt 5px + 2px weißer Ring = 12px, wie in map.js
+  let dots = "", nums = "";
+  for (const [x, y] of GEO.spoints) dots += `<circle class="dot" cx="${x}" cy="${y}" r="${r}" vector-effect="non-scaling-stroke"/>`;
+  S.wishes.forEach((w, i) => { const c = byId[w.id]; nums += `<text class="wnum" x="${c.cx}" y="${c.cy}" font-size="${fs}">${i + 1}</text>`; });
+  $("#dots").innerHTML = dots; $("#nums").innerHTML = nums;
+  for (const id in polyEls) polyEls[id].classList.toggle("wish", S.wishes.some((w) => w.id === id));
+  const h = S.home ? byId[S.home] : null;
+  $("#homeRing").setAttribute("points", h ? h.p.map((p) => p.join(",")).join(" ") : "");
+  // Wohnort + Wunsch: 2px Weiß innen am Rand der Wohnzelle (design.md, Kombinationen)
+  const sep = h && S.wishes.some((w) => w.id === h.id);
+  const side = h ? Math.abs(h.p[2][0] - h.p[0][0]) : 1, k = 1 - 2 * (2.5 / view.s) / side;
+  $("#homeSep").setAttribute("points", sep ? h.p.map(([x, y]) => `${h.cx + (x - h.cx) * k},${h.cy + (y - h.cy) * k}`).join(" ") : "");
+  $("#homeSep").setAttribute("vector-effect", "non-scaling-stroke");
+  const f = S.focus ? byId[S.focus] : null;
+  $("#focusRing").setAttribute("points", f ? f.p.map((p) => p.join(",")).join(" ") : "");
+  $("#focusRing").setAttribute("visibility", f && document.activeElement === map ? "visible" : "hidden");
+}
+function describe(id) {
+  const c = byId[id]; const row = nList.indexOf(c.n) + 1, col = eList.indexOf(c.e) + 1;
+  const parts = [`Quadrat Reihe ${row}, Spalte ${col}`];
+  if (GEO.stations[id]) parts.push("Ladesäule vorhanden");
+  if (S.home === id) parts.push("Ihr Wohnort");
+  const wi = S.wishes.findIndex((w) => w.id === id); if (wi >= 0) parts.push("Wunschort " + (wi + 1));
+  return parts.join(", ");
+}
+const say = (t) => { $("#live").textContent = ""; setTimeout(() => ($("#live").textContent = t), 30); };
+
+function selectCell(id) {
+  if (S.step === 1) { S.home = id; S.hint = ""; say(describe(id)); }
+  else if (S.step === 3) {
+    const i = S.wishes.findIndex((w) => w.id === id);
+    if (i >= 0) { S.wishes.splice(i, 1); S.hint = ""; say("Wunschort entfernt"); }
+    else if (S.wishes.length >= 3) { S.hint = "Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen."; say(S.hint); }
+    else { S.wishes.push({ id, type: "" }); S.hint = ""; say(describe(id)); }
+  } else {
+    S.hint = S.step === 0 ? "start" : "";
+    if (S.step === 0) say("Tippen Sie zuerst auf „Befragung starten“.");
+  }
+  drawMarks(); render(false);
+}
+
+/* Antippen vs. Verschieben: Rückmeldung beim Aufsetzen, Auswahl beim Loslassen unter 10px */
+let mp = null;
+map.addEventListener("pointerdown", (e) => {
+  const id = e.target.dataset && e.target.dataset.id;
+  mp = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, id, moved: false };
+  map.setPointerCapture(e.pointerId);
+  if (id && (S.step === 1 || S.step === 3)) polyEls[id].classList.add("tap");
+});
+map.addEventListener("pointermove", (e) => {
+  if (!mp) return;
+  const dx = e.clientX - mp.x, dy = e.clientY - mp.y;
+  if (!mp.moved && Math.hypot(dx, dy) > 10) { mp.moved = true; if (mp.id) polyEls[mp.id].classList.remove("tap"); map.classList.add("panning"); }
+  if (mp.moved) { view.tx = mp.tx + dx; view.ty = mp.ty + dy; applyView(); }
+});
+function endMap(e, cancel) {
+  if (!mp) return;
+  if (mp.id) polyEls[mp.id].classList.remove("tap");
+  if (!cancel && !mp.moved && mp.id) selectCell(mp.id);
+  map.classList.remove("panning"); mp = null;
+}
+map.addEventListener("pointerup", (e) => endMap(e, false));
+map.addEventListener("pointercancel", (e) => endMap(e, true));
+function zoom(f) { const cx = phone.clientWidth / 2, cy = visibleMapH() / 2; const ns = Math.min(4, Math.max(0.9, view.s * f)); view.tx = cx - (cx - view.tx) * (ns / view.s); view.ty = cy - (cy - view.ty) * (ns / view.s); view.s = ns; applyView(); }
+$("#zin").addEventListener("click", () => zoom(1.35)); $("#zout").addEventListener("click", () => zoom(1 / 1.35));
+
+/* Tastatur */
+map.addEventListener("focus", () => { if (!S.focus) { const mid = cells.slice().sort((a, b) => Math.hypot(a.cx - GEO.w / 2, a.cy - GEO.h / 2) - Math.hypot(b.cx - GEO.w / 2, b.cy - GEO.h / 2))[0]; S.focus = mid.id; } drawMarks(); say(describe(S.focus)); });
+map.addEventListener("blur", drawMarks);
+map.addEventListener("keydown", (e) => {
+  const c = byId[S.focus]; if (!c) return;
+  const d = { ArrowUp: [250, 0], ArrowDown: [-250, 0], ArrowLeft: [0, -250], ArrowRight: [0, 250] }[e.key];
+  if (d) { e.preventDefault(); const nb = byNE[key(c.n + d[0], c.e + d[1])]; if (nb) { S.focus = nb.id; ensureVisible(nb); say(describe(nb.id)); drawMarks(); } }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCell(S.focus); }
+  else if (e.key === "+" || e.key === "=") zoom(1.35); else if (e.key === "-") zoom(1 / 1.35);
+});
+function ensureVisible(c) {
+  const x = c.cx * view.s + view.tx, y = c.cy * view.s + view.ty, m = 48;
+  if (x < m || x > phone.clientWidth - m || y < m || y > visibleMapH() - m) centerOn(c.cx, c.cy);
+}
+
+/* ---------- Sheet mit Rastpunkten und Feder ---------- */
+const sheet = $("#sheet"), head = $("#sheetHead"), body = $("#sheetBody"), foot = $("#sheetFoot");
+let sheetY = 400, anim = null, det = { small: 0, medium: 0, large: 0 }, detName = "medium";
+const reduced = () => document.documentElement.classList.contains("rm");
+function H() { return phone.clientHeight; }
+function computeDetents() {
+  const h = H(); const small = head.offsetHeight + foot.offsetHeight;
+  det = { large: 24, medium: Math.round(Math.min(h - small, h * 0.5)), small: h - small };
+}
+function setY(y) {
+  sheetY = y;
+  sheet.style.transform = `translateY(${y}px)`;
+  const h = H();
+  foot.style.transform = `translateY(${h - y - foot.offsetHeight}px)`;
+  body.style.top = head.offsetHeight + "px";
+  body.style.paddingBottom = (Math.max(0, y) + foot.offsetHeight + 16) + "px";
+  const vis = h - y;
+  $("#legend").style.bottom = (vis + 12) + "px";
+  $("#attrib").style.bottom = (vis + 12) + "px";
+  const over = y < h * 0.42;
+  $("#legend").classList.toggle("hidden-fade", over); $("#attrib").classList.toggle("hidden-fade", over || vis > h * 0.75);
+  foot.classList.toggle("over", body.scrollHeight - body.scrollTop > body.clientHeight + 2);
+}
+body.addEventListener("scroll", () => setY(sheetY));
+function springTo(target, v0 = 0, zeta = 1, response = 0.35) {
+  cancelAnimationFrame(anim);
+  if (reduced()) { sheet.style.opacity = "0.4"; setY(target); requestAnimationFrame(() => (sheet.style.opacity = "")); return; }
+  const k = (2 * Math.PI / response) ** 2, c = 4 * Math.PI * zeta / response;
+  let x = sheetY, v = v0, last = performance.now();
+  const tick = (now) => {
+    let dt = Math.min(0.064, (now - last) / 1000); last = now;
+    const n = 8, h = dt / n;
+    for (let i = 0; i < n; i++) { const a = -k * (x - target) - c * v; v += a * h; x += v * h; }
+    if (Math.abs(x - target) < 0.4 && Math.abs(v) < 6) { setY(target); anim = null; return; }
+    setY(x); anim = requestAnimationFrame(tick);
+  };
+  anim = requestAnimationFrame(tick);
+}
+function goDetent(name, v0 = 0, bouncy = false) { detName = name; computeDetents(); springTo(det[name], v0, bouncy ? 0.8 : 1, bouncy ? 0.3 : 0.35); }
+const rubber = (over, dim, c = 0.55) => (over * dim * c) / (dim + c * Math.abs(over));
+let drag = null;
+head.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("a, input, select, textarea, .link, .btn")) return;
+  cancelAnimationFrame(anim); anim = null; computeDetents();          // greifen = anhalten, am aktuellen Wert
+  drag = { startY: sheetY, py: e.clientY, hist: [{ t: performance.now(), y: sheetY }], moved: false };
+  head.setPointerCapture(e.pointerId);
+});
+head.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const raw = drag.startY + (e.clientY - drag.py);
+  if (Math.abs(e.clientY - drag.py) > 10) drag.moved = true;
+  let y = raw;
+  if (raw < det.large) y = det.large - rubber(det.large - raw, H());
+  if (raw > det.small) y = det.small + rubber(raw - det.small, H());
+  setY(y);
+  const now = performance.now(); drag.hist.push({ t: now, y }); while (drag.hist.length > 2 && now - drag.hist[0].t > 100) drag.hist.shift();
+});
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved) { const order = ["small", "medium", "large"]; const cur = nearest(sheetY); goDetent(order[(order.indexOf(cur) + 1) % 3]); return; }
+  const a = d.hist[0], b = d.hist[d.hist.length - 1];
+  const v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;
+  const projected = sheetY + (v / 1000) * 0.998 / (1 - 0.998);
+  const name = nearest(projected);
+  goDetent(name, v, Math.abs(v) > 300);
+}
+function nearest(y) { return Object.keys(det).reduce((best, k) => (Math.abs(det[k] - y) < Math.abs(det[best] - y) ? k : best), "small"); }
+head.addEventListener("pointerup", endDrag); head.addEventListener("pointercancel", endDrag);
+$("#grip").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const order = ["small", "medium", "large"]; goDetent(order[(order.indexOf(nearest(sheetY)) + 1) % 3]); } });
+
+/* ---------- Inhalte der Schritte ---------- */
+const EV = [["owns_ev", "Ich habe ein E-Auto"], ["planned_3m", "Ich plane eins in den nächsten 3 Monaten"], ["planned_6m", "… in den nächsten 6 Monaten"], ["planned_12m", "… in den nächsten 12 Monaten"], ["not_planned", "Ich plane keins"]];
+const PARK = [["own_with_charging", "Eigener Stellplatz mit Lademöglichkeit"], ["own_without_charging", "Eigener Stellplatz ohne Lademöglichkeit"], ["none_street", "Kein eigener Stellplatz, ich parke auf der Straße"]];
+const SITE = [["street", "Am Straßenrand"], ["retail_parking", "Supermarkt- oder Geschäftsparkplatz"], ["garage", "Quartiersgarage oder Parkhaus"], ["residential", "Wohnanlage oder Hof"], ["station_pr", "Bahnhof oder Park-and-Ride"]];
+const DETENT = { 0: "medium", 1: "small", 2: "large", 3: "small", 4: "medium", 5: "medium" };
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function missing() {
+  if (S.step === 1) return S.home ? [] : ["Ihr Wohnort"];
+  if (S.step === 2) return [!S.ev && "Ihr Auto", !S.parking && "Ihr Stellplatz"].filter(Boolean);
+  if (S.step === 3) { const m = []; if (!S.wishes.length) m.push("mindestens ein Ort"); if (S.wishes.some((w) => !w.type)) m.push("die Art des Orts"); if (S.comment.length > 280) m.push("ein kürzerer Kommentar"); return m; }
+  return [];
+}
+function render(animate, dir = "next") {
+  const step = S.step;
+  const back = step >= 1 && step <= 3 ? `<button type="button" class="link sm" data-act="back">Zurück</button>` : "<span></span>";
+  const label = step >= 1 && step <= 3 ? `<span class="t-caption num">Schritt ${step} von 3</span>` : "<span></span>";
+  const titles = ["Wo fehlt Ihnen eine Ladesäule?", "Wo wohnen Sie?", "Ihr Auto und Ihr Stellplatz", "Wo fehlt Ihnen eine Ladesäule?", "Danke für Ihre Antwort", "Sie haben schon teilgenommen"];
+  const lead = ["", "Tippen Sie auf das Quadrat, in dem Sie wohnen.", "", "Wählen Sie bis zu 3 Orte, an denen Ihnen eine Ladesäule fehlt.", ""][step];
+  $("#headInner").innerHTML = `<div class="steprow">${back}${label}</div><h2 class="${step === 0 ? "t-display" : "t-title"}">${titles[step]}</h2>${lead ? `<p class="t-body" style="margin-top:4px">${lead}</p>` : ""}`;
+
+  let html = "";
+  if (step === 0) html = `
+    <p class="t-body">Die Frankfurt UAS fragt, wo in Sossenheim öffentliche Ladesäulen fehlen. Ihre Antwort geht an das Amt für Straßenbau und Erschließung und fließt in die Planung ein. Ob und wo eine Säule gebaut wird, entscheidet die Stadt.</p>
+    <p class="t-body">Wer kein E-Auto hat oder keins plant, ist genauso gefragt.</p>
+    <div class="note info">3 Schritte, keine Anmeldung. Wir speichern nur das 250-m-Quadrat, keine Adresse.</div>`;
+  if (step === 1) html = `
+    <div class="note info">Wir speichern nur das 250-m-Quadrat, keine Adresse.</div>
+    ${S.home ? `<p class="t-body">Gewählt: ${esc(describe(S.home))}.</p>` : ""}`;
+  if (step === 2) html = `
+    <fieldset><legend class="t-label">Haben Sie ein E-Auto?</legend>
+      ${EV.map(([v, t]) => `<label class="opt"><input type="radio" name="ev" value="${v}" ${S.ev === v ? "checked" : ""}> ${t}</label>`).join("")}</fieldset>
+    <fieldset><legend class="t-label">Wo parken Sie Ihr Auto meistens?</legend>
+      ${PARK.map(([v, t]) => `<label class="opt"><input type="radio" name="parking" value="${v}" ${S.parking === v ? "checked" : ""}> ${t}</label>`).join("")}</fieldset>
+    <p class="t-caption">Kein Auto? Wählen Sie „Ich plane keins“ und die Antwort, die am ehesten passt.</p>`;
+  if (step === 3) html = `
+    ${S.wishes.length ? `<ol class="wishlist">${S.wishes.map((w, i) => `<li><span class="badge">${i + 1}</span><span class="t-label">Ort ${i + 1}${GEO.stations[w.id] ? " · hat schon eine Ladesäule" : ""}</span><button type="button" class="link sm" data-act="rm" data-i="${i}">Entfernen</button>
+      <label class="sr" for="site${i}">Art des Orts ${i + 1}</label><select class="select" id="site${i}" data-i="${i}"><option value="">Welche Art von Ort?</option>${SITE.map(([v, t]) => `<option value="${v}" ${w.type === v ? "selected" : ""}>${t}</option>`).join("")}</select></li>`).join("")}</ol>` : `<p class="t-caption">Noch kein Ort gewählt. Tippen Sie auf die Karte.</p>`}
+    <div class="field"><label class="t-label" for="comment">Möchten Sie noch etwas sagen? (freiwillig)</label>
+      <textarea id="comment" class="${S.comment.length > 280 ? "err" : ""}" aria-describedby="cnt">${esc(S.comment)}</textarea>
+      <p class="t-caption count num" id="cnt">${S.comment.length > 280 ? `<span class="err-msg">Der Text ist ${S.comment.length - 280} Zeichen zu lang.</span>` : `Noch ${280 - S.comment.length} von 280 Zeichen`}</p>
+      <p class="t-caption">Bitte keine persönlichen Angaben wie Namen oder Adressen. Ihr Kommentar wird nicht veröffentlicht.</p></div>`;
+  if (step === 4) html = `
+    <p class="t-body">Ihre Antwort ist gespeichert. Die Ergebnisse gehen nach Ende der Befragung an das Amt für Straßenbau und Erschließung.</p>
+    <p class="t-body">Aus diesem Browser ist keine zweite Antwort möglich.</p>
+    <div class="note ok proto-only">Im Prototyp wurde nichts gesendet.</div>
+    <button type="button" class="link proto-only" data-act="reset">Neu beginnen</button>`;
+  if (step === 5) html = `
+    <p class="t-body">Aus diesem Browser ist schon eine Antwort eingegangen. Danke dafür.</p>
+    <div class="note info">Pro Browser nehmen wir eine Antwort an. So kann niemand allein das Ergebnis verschieben. Ihr Browser merkt sich das selbst; auf unserem Server speichern wir dazu nichts.</div>
+    <p class="t-caption">Die Ergebnisse gehen nach Ende der Befragung an das Amt für Straßenbau und Erschließung.</p>`;
+  $("#bodyInner").innerHTML = `<div class="content ${animate ? (dir === "next" ? "enter-next" : "enter-back") : ""}">${html}</div>`;
+
+  const m = missing();
+  const btn = ["Befragung starten", "Wohnort bestätigen", "Weiter zu den Wunschorten", S.sending ? "Wird gesendet …" : "Antwort senden", "Karte ansehen", "Karte ansehen"][step];
+  const dis = m.length > 0 || S.sending;
+  const cap = step === 0 && S.hint === "start" ? "Tippen Sie zuerst auf „Befragung starten“." : m.length ? "Es fehlt noch: " + m.join(", ") + "." : step === 3 ? "Nach dem Senden können Sie die Antwort nicht mehr ändern." : "";
+  const err = step === 3 && S.error ? `<p class="err-msg" role="alert">Das hat nicht geklappt. Bitte versuchen Sie es in ein paar Minuten erneut.</p>` : "";
+  foot.innerHTML = `<button type="button" class="btn" data-act="primary" ${dis ? "disabled" : ""}>${btn}</button>${err || `<p class="t-caption status-txt">${cap}</p>`}`;
+  document.querySelectorAll("#viewSeg button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.step === step)));
+  updateHint();
+  setY(sheetY);
+}
+function go(step, dir = "next") {
+  S.step = step; S.hint = ""; render(true, dir);
+  requestAnimationFrame(() => goDetent(DETENT[step]));
+  drawMarks();
+}
+phone.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act;
+  if (act === "back") go(S.step - 1, "back");
+  if (act === "rm") { S.wishes.splice(+a.dataset.i, 1); S.hint = ""; drawMarks(); render(false); }
+  if (act === "reset") { Object.assign(S, { home: null, wishes: [], ev: "", parking: "", comment: "" }); go(0, "back"); }
+  if (act === "primary") {
+    if (S.step === 3) { S.sending = true; render(false); setTimeout(() => { S.sending = false; go(4); }, 900); return; }
+    if (S.step >= 4) { goDetent("small"); return; }
+    go(S.step + 1);
+  }
+});
+phone.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.name === "ev") S.ev = t.value; else if (t.name === "parking") S.parking = t.value;
+  else if (t.matches("select[data-i]")) S.wishes[+t.dataset.i].type = t.value;
+  else return;
+  render(false);
+});
+phone.addEventListener("input", (e) => {
+  if (e.target.id !== "comment") return;
+  S.comment = e.target.value;
+  const over = S.comment.length > 280; e.target.classList.toggle("err", over);
+  $("#cnt").innerHTML = over ? `<span class="err-msg">Der Text ist ${S.comment.length - 280} Zeichen zu lang.</span>` : `Noch ${280 - S.comment.length} von 280 Zeichen`;
+  const m = missing(); const b = foot.querySelector(".btn"); b.disabled = m.length > 0;
+  foot.querySelector(".status-txt").textContent = m.length ? "Es fehlt noch: " + m.join(", ") + "." : "Nach dem Senden können Sie die Antwort nicht mehr ändern.";
+});
+
+/* ---------- Steuerung ---------- */
+document.querySelectorAll("#viewSeg button").forEach((b) => b.addEventListener("click", () => {
+  const st = +b.dataset.step;
+  if (st >= 2 && !S.home) S.home = cells[57].id;                 // Beispieldaten, damit spätere Schritte nicht leer sind
+  if (st >= 3) { S.ev = S.ev || "planned_12m"; S.parking = S.parking || "none_street"; }
+  if (st === 3 && !S.wishes.length) S.wishes = [{ id: cells[57].id, type: "street" }, { id: Object.keys(GEO.stations)[0], type: "retail_parking" }];
+  go(st, st >= S.step ? "next" : "back");
+}));
+document.querySelectorAll("#cvdSeg button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#cvdSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll(".sim").forEach((el) => (el.style.filter = b.dataset.f ? `url(#${b.dataset.f})` : ""));
+}));
+const mq = (q) => { try { return matchMedia(q).matches; } catch { return false; } };
+const TG = [["#tRm", "rm", "(prefers-reduced-motion: reduce)"], ["#tRt", "rt", "(prefers-reduced-transparency: reduce)"], ["#tMc", "mc", "(prefers-contrast: more)"]];
+for (const [sel, cls, q] of TG) {
+  const box = $(sel); box.checked = mq(q);
+  const apply = () => { document.documentElement.classList.toggle(cls, box.checked); renderSwatches(); renderGlassNote(); setY(sheetY); };
+  box.addEventListener("change", apply); apply();
+}
+
+/* ---------- Start ---------- */
+renderStates(); renderFlyer(); renderSwatches(); renderGlassNote();
+render(false);
+computeDetents(); setY(det.medium); buildMap();
+window.addEventListener("resize", () => { computeDetents(); setY(det[detName]); });
+
+/* ---------- Mockups: prototyp.html#mock-<name> zeigt eine Ansicht fest eingestellt ---------- */
+function runMock(name) {
+  document.documentElement.classList.add("mock");
+  TILES = true;
+  // Beispielzellen rund um die Ladesäulen-Zelle, die der Rastermitte am nächsten liegt
+  const mid = [GEO.w / 2, GEO.h / 2];
+  const sc = cells.filter((c) => GEO.stations[c.id]).sort((a, b) => Math.hypot(a.cx - mid[0], a.cy - mid[1]) - Math.hypot(b.cx - mid[0], b.cy - mid[1]))[0];
+  const near = (dn, de) => byNE[key(sc.n + dn, sc.e + de)] || sc;
+  const home = near(-500, -250), w2 = near(-250, 250), w3 = near(0, -250), tapped = near(-500, 250);
+  const wishes = (n, typed = true) => [{ id: sc.id, type: typed ? "retail_parking" : "" }, { id: w2.id, type: typed ? "street" : "" }, { id: w3.id, type: typed ? "residential" : "" }].slice(0, n);
+  const scenes = {
+    "start":               { step: 0, d: "medium", fit: true },
+    "wohnort":             { step: 1, d: "small" },
+    "wohnort-gewaehlt":    { step: 1, d: "small", home: true },
+    "auto":                { step: 2, d: "large", home: true, ev: "planned_12m" },
+    "wunschorte":          { step: 3, d: "small", home: true, w: wishes(2), tap: tapped },
+    "wunschorte-liste":    { step: 3, d: "large", home: true, w: wishes(2), comment: "Am Supermarkt-Parkplatz wäre eine Säule praktisch, dort kaufe ich sowieso ein." },
+    "wunschorte-hinweis":  { step: 3, d: "small", home: true, w: wishes(3), hint: "Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen." },
+    "senden":              { step: 3, d: "small", home: true, w: wishes(2), sending: true },
+    "senden-fehler":       { step: 3, d: "small", home: true, w: wishes(2), error: true },
+    "danke":               { step: 4, d: "medium", home: true, w: wishes(2) },
+    "schon-teilgenommen":  { step: 5, d: "medium", fit: true },
+  };
+  const sn = scenes[name] || scenes.start;
+  Object.assign(S, { step: sn.step, home: sn.home ? home.id : null, wishes: sn.w || [], hint: sn.hint || "", sending: !!sn.sending, error: !!sn.error,
+    comment: sn.comment || "", ev: sn.step >= 3 || sn.ev ? (sn.ev || "planned_12m") : "", parking: sn.step >= 3 ? "none_street" : "" });
+  render(false);
+  computeDetents(); detName = sn.d; setY(det[sn.d]);
+  if (sn.fit) {
+    view.s = Math.min((phone.clientWidth - 24) / GEO.w, (sheetY - 80) / GEO.h);
+    centerOn(GEO.w / 2, GEO.h / 2);
+  } else {
+    view.s = 1;
+    // gewählte Zellen in die freie Kartenfläche über der Legende rücken
+    // Beim mittleren Rastpunkt ist links unten die Legende im Weg: Wunschzellen rechts daneben zeigen
+    const medium = sn.d === "medium";
+    const focus = medium ? (S.wishes.length ? S.wishes.map((w) => byId[w.id]) : [sc]) : [sc, home, w2, w3];
+    const fx = focus.reduce((a, c) => a + c.cx, 0) / focus.length, fy = focus.reduce((a, c) => a + c.cy, 0) / focus.length;
+    const legendRight = $("#legend").offsetLeft + $("#legend").offsetWidth;
+    const freeH = sheetY - $("#legend").offsetHeight - 24;
+    view.tx = (medium ? (legendRight + phone.clientWidth) / 2 : phone.clientWidth / 2) - fx;
+    view.ty = (medium ? (sheetY - 80) / 2 : Math.max(freeH, 200) / 2) - fy;
+    applyView();
+  }
+  if (sn.tap) polyEls[sn.tap.id].classList.add("tap");
+}
+if (location.hash.startsWith("#mock-")) runMock(location.hash.slice(6));
+</script>
+
+</body></html>
