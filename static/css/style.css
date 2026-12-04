@@ -103,6 +103,13 @@ body {
   inset: 0;
 }
 
+/* hidden heißt immer: unsichtbar. Ohne !important würde z. B.
+   .link { display: inline-flex } das Attribut hidden überstimmen, und
+   survey.js könnte Elemente nicht zuverlässig ausblenden. */
+[hidden] {
+  display: none !important;
+}
+
 /* Nur für Screenreader sichtbar. */
 .visually-hidden {
   position: absolute;
@@ -401,10 +408,6 @@ body {
   text-align: center;
 }
 
-.map-hint[hidden] {
-  display: none;
-}
-
 .map-hint--error {
   color: var(--danger);
 }
@@ -470,11 +473,6 @@ body {
   min-height: 0;
 }
 
-/* display: flex oben würde das Attribut hidden sonst überstimmen. */
-.view[hidden] {
-  display: none;
-}
-
 .view-head {
   flex: none;
   padding: 0 var(--space-4) var(--space-2);
@@ -514,6 +512,12 @@ body {
 
 .view-body p {
   margin: 0;
+}
+
+/* Rastpunkt „klein“: nur Kopf und Fuß. Ein Flex-Element schrumpft zwar auf
+   0, sein Padding aber nicht – darum den Inhalt hier ganz ausblenden. */
+.sheet[data-detent="small"] .view-body {
+  display: none;
 }
 
 /* Schrittwechsel: Der nächste Schritt schiebt sich von rechts herein,
@@ -745,10 +749,6 @@ body {
 .admin-form {
   display: grid;
   gap: var(--space-1);
-}
-
-.admin-form[hidden] {
-  display: none;
 }
 
 /* --- Großes Sheet: Legende ausblenden ----------------------------------------

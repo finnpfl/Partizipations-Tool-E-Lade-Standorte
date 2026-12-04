@@ -1,5 +1,329 @@
 /* Ladewunsch Sossenheim – Ansichten, Bottom-Sheet und Senden (Issue #10/#11)
  *
- * Platzhalter: Inhalt folgt in Schritt C.
+ * Ablauf: Ein Ereignis (Tippen, Eingabe) ändert state (aus state.js) und
+ * ruft danach render() auf. render() liest nur state und bringt die Seite
+ * auf denselben Stand: richtige Ansicht, Button-Text, Wunschliste usw.
+ *
+ * Texte und Ablauf nach docs/design.md („Ablauf“, „Texte für die Zustände“).
  */
 "use strict";
+
+// === 1. Konstanten =========================================================
+
+// Reihenfolge der Schritte für „Weiter“ und „Zurück“.
+const STEP_ORDER = ["start", "home", "car", "wishes"];
+
+// Rastpunkt je Ansicht (design.md, „Bottom-Sheet: Rastpunkte“).
+const DETENT_FOR_VIEW = {
+  start: "medium",
+  home: "small",
+  car: "large",
+  wishes: "small",
+  thanks: "medium",
+  "done-before": "medium",
+};
+
+// Reihenfolge beim Tippen auf den Griff.
+const DETENT_CYCLE = ["small", "medium", "large"];
+
+// Rastpunkt „groß“ reicht bis 24px unter den oberen Rand.
+const LARGE_DETENT_GAP = 24;
+
+const BUTTON_TEXT = {
+  start: "Befragung starten",
+  home: "Wohnort bestätigen",
+  car: "Weiter zu den Wunschorten",
+  wishes: "Antwort senden",
+  thanks: "Karte ansehen",
+  "done-before": "Karte ansehen",
+};
+
+const TEXT_SENDING = "Wird gesendet …";
+const TEXT_BEFORE_SEND = "Nach dem Senden können Sie die Antwort nicht mehr ändern.";
+
+// Ab dieser Breite ist das Sheet eine feste Seitenleiste (wie in style.css).
+const sidebarQuery = window.matchMedia("(min-width: 768px)");
+
+// === 2. Elemente der Seite =================================================
+
+const root = document.documentElement;
+const sheet = document.getElementById("sheet");
+const grip = document.getElementById("sheet-grip");
+const foot = sheet.querySelector(".sheet-foot");
+const viewSections = sheet.querySelectorAll(".view");
+
+const homeSummary = document.getElementById("home-summary");
+const wishList = document.getElementById("wish-list");
+const wishEmpty = document.getElementById("wish-empty");
+const wishTemplate = document.getElementById("wish-template");
+const commentField = document.getElementById("comment");
+const commentCount = document.getElementById("comment-count");
+
+const primaryButton = document.getElementById("primary-button");
+const footStatus = document.getElementById("foot-status");
+const footError = document.getElementById("foot-error");
+
+const adminForm = document.getElementById("admin-form");
+const adminKeyField = document.getElementById("admin-key");
+const adminBadge = document.getElementById("admin-badge");
+const thanksLock = document.getElementById("thanks-lock");
+const adminAgain = document.getElementById("admin-again");
+
+function currentSection() {
+  return sheet.querySelector(`.view[data-view="${state.view}"]`);
+}
+
+// === 3. render(): Zustand → Seite ==========================================
+
+function render() {
+  // Genau eine Ansicht ist sichtbar.
+  for (const section of viewSections) {
+    section.hidden = section.dataset.view !== state.view;
+  }
+
+  renderHome();
+  renderCar();
+  renderWishList();
+  renderComment();
+  renderFoot();
+  renderAdmin();
+}
+
+function renderHome() {
+  homeSummary.hidden = !state.homeCell;
+  homeSummary.textContent = "Ihr Wohnort ist auf der Karte markiert.";
+}
+
+function renderCar() {
+  for (const input of sheet.querySelectorAll('input[name="ev_status"]')) {
+    input.checked = input.value === state.evStatus;
+  }
+  for (const input of sheet.querySelectorAll('input[name="parking"]')) {
+    input.checked = input.value === state.parking;
+  }
+}
+
+// Die Liste wird nur neu gebaut, wenn sich die gewählten Zellen geändert
+// haben. Sonst würde ein offenes Auswahlfeld bei jeder Eingabe ersetzt und
+// verlöre den Fokus.
+let renderedWishKey = null;
+
+function renderWishList() {
+  const key = state.wishes.map((wish) => wish.cellId).join(",");
+  if (key !== renderedWishKey) {
+    wishList.replaceChildren(...state.wishes.map(createWishItem));
+    renderedWishKey = key;
+  }
+  // Gewählten Standorttyp in jedes Auswahlfeld übertragen.
+  wishList.querySelectorAll("select").forEach((select, index) => {
+    select.value = state.wishes[index].siteType;
+  });
+  wishList.hidden = state.wishes.length === 0;
+  wishEmpty.hidden = state.wishes.length > 0;
+}
+
+// Ein Listeneintrag aus der Vorlage <template id="wish-template">.
+function createWishItem(wish, index) {
+  const number = index + 1;
+  // content ist der (unsichtbare) Inhalt der Vorlage; cloneNode(true)
+  // kopiert das Element samt allem, was darin steht.
+  const item = wishTemplate.content.firstElementChild.cloneNode(true);
+  item.dataset.index = String(index);
+  item.querySelector(".wish-badge").textContent = String(number);
+  item.querySelector(".wish-name").textContent = `Ort ${number}`;
+  item.querySelector('[data-action="remove-wish"]').setAttribute("aria-label", `Ort ${number} entfernen`);
+
+  const select = item.querySelector("select");
+  const label = item.querySelector("label");
+  select.id = `site-type-${number}`;
+  label.htmlFor = select.id;
+  label.textContent = `Art von Ort ${number}`;
+  return item;
+}
+
+function renderComment() {
+  // Nur setzen, wenn es abweicht – sonst springt die Schreibmarke ans Ende.
+  if (commentField.value !== state.comment) commentField.value = state.comment;
+
+  const length = commentLength();
+  const tooLong = length > MAX_COMMENT_LENGTH;
+  commentField.classList.toggle("field-input--error", tooLong);
+  commentCount.classList.toggle("error-text", tooLong);
+  commentCount.textContent = tooLong
+    ? `Der Text ist ${length - MAX_COMMENT_LENGTH} Zeichen zu lang.`
+    : `Noch ${MAX_COMMENT_LENGTH - length} von ${MAX_COMMENT_LENGTH} Zeichen`;
+}
+
+function renderFoot() {
+  const missing = missingItems();
+
+  primaryButton.textContent = state.sending ? TEXT_SENDING : BUTTON_TEXT[state.view];
+  // Gesperrt, solange etwas fehlt oder gerade gesendet wird.
+  primaryButton.disabled = missing.length > 0 || state.sending;
+
+  if (missing.length > 0) {
+    footStatus.textContent = `Es fehlt noch: ${missing.join(", ")}.`;
+  } else if (state.view === "wishes") {
+    footStatus.textContent = TEXT_BEFORE_SEND;
+  } else {
+    footStatus.textContent = "";
+  }
+
+  footError.hidden = !state.sendError;
+  footError.textContent = state.sendError ?? "";
+}
+
+function renderAdmin() {
+  const isAdmin = Boolean(state.adminKey);
+  adminForm.hidden = !state.adminFormOpen;
+  adminBadge.hidden = !isAdmin;
+  // Im Admin-Modus gibt es keine Sperre, also auch keinen Hinweis darauf.
+  thanksLock.hidden = isAdmin;
+  adminAgain.hidden = !isAdmin;
+}
+
+// === 4. Ansichtswechsel ====================================================
+
+// direction: "next" schiebt von rechts herein, "back" von links.
+function showView(view, direction = "next") {
+  state.view = view;
+  state.sendError = null;
+  state.mapHint = null;
+  state.sheetDetent = DETENT_FOR_VIEW[view];
+  render();
+  applyDetent();
+  animateView(direction);
+  // Fokus auf die neue Überschrift: Screenreader sagen den neuen Schritt an.
+  // preventScroll: Der Browser soll dafür nichts verschieben.
+  currentSection().querySelector("h2").focus({ preventScroll: true });
+}
+
+function animateView(direction) {
+  const section = currentSection();
+  const className = direction === "back" ? "view--enter-back" : "view--enter-next";
+  section.classList.add(className);
+  // Klasse nach der Animation wieder entfernen, damit sie beim nächsten
+  // Mal erneut abläuft.
+  section.addEventListener("animationend", () => section.classList.remove(className), { once: true });
+}
+
+function goNext() {
+  const index = STEP_ORDER.indexOf(state.view);
+  showView(STEP_ORDER[index + 1], "next");
+}
+
+function goBack() {
+  const index = STEP_ORDER.indexOf(state.view);
+  if (index > 0) showView(STEP_ORDER[index - 1], "back");
+}
+
+// === 5. Bottom-Sheet: Rastpunkte ===========================================
+
+function detentHeight(name) {
+  const windowHeight = window.innerHeight;
+  const large = windowHeight - LARGE_DETENT_GAP;
+  if (name === "large") return large;
+  if (name === "medium") return Math.round(windowHeight * 0.5);
+  // „klein“: Griff + Kopf der Ansicht + Fuß, also gerade Überschrift und Button.
+  const head = currentSection().querySelector(".view-head");
+  const small = grip.offsetHeight + head.offsetHeight + foot.offsetHeight;
+  return Math.min(small, large);
+}
+
+// Setzt die Höhe des Sheets und schiebt Legende und Quellen der Karte
+// darüber (--map-inset-bottom wird in style.css für die Leaflet-Ecken benutzt).
+function applyDetent() {
+  if (sidebarQuery.matches) {
+    // Seitenleiste: keine Rastpunkte, Karte unten wieder frei.
+    sheet.removeAttribute("data-detent");
+    sheet.style.removeProperty("--sheet-height");
+    root.style.removeProperty("--map-inset-bottom");
+    document.body.classList.remove("sheet-is-large");
+    return;
+  }
+  const height = detentHeight(state.sheetDetent);
+  // data-detent nutzt style.css, z. B. um bei „klein“ den Inhalt auszublenden.
+  sheet.dataset.detent = state.sheetDetent;
+  sheet.style.setProperty("--sheet-height", `${height}px`);
+  root.style.setProperty("--map-inset-bottom", `calc(${height}px + var(--space-3))`);
+  document.body.classList.toggle("sheet-is-large", state.sheetDetent === "large");
+}
+
+function setDetent(name) {
+  state.sheetDetent = name;
+  applyDetent();
+}
+
+function cycleDetent() {
+  const index = DETENT_CYCLE.indexOf(state.sheetDetent);
+  setDetent(DETENT_CYCLE[(index + 1) % DETENT_CYCLE.length]);
+}
+
+// === 6. Aktionen ===========================================================
+
+function onPrimary() {
+  if (state.view === "wishes") {
+    submitResponse();
+  } else if (state.view === "thanks" || state.view === "done-before") {
+    setDetent("small");   // „Karte ansehen“
+  } else {
+    goNext();
+  }
+}
+
+function removeWish(index) {
+  state.wishes.splice(index, 1);   // Nummern rücken automatisch nach
+  state.mapHint = null;
+  render();
+}
+
+// Folgt in Schritt E (fetch an POST /api/responses).
+function submitResponse() {}
+
+// === 7. Ereignisse =========================================================
+// Event-Delegation: Ein Listener am Sheet statt einer an jedem Button.
+// event.target ist das angetippte Element, closest() sucht von dort nach
+// oben das nächste Element mit data-action.
+
+sheet.addEventListener("click", (event) => {
+  const target = event.target.closest("[data-action]");
+  if (!target) return;
+  const action = target.dataset.action;
+  if (action === "primary") onPrimary();
+  else if (action === "back") goBack();
+  else if (action === "remove-wish") removeWish(Number(target.closest(".wish-item").dataset.index));
+});
+
+// change: Radio gewählt oder Auswahlfeld geändert.
+sheet.addEventListener("change", (event) => {
+  const field = event.target;
+  if (field.name === "ev_status") {
+    state.evStatus = field.value;
+  } else if (field.name === "parking") {
+    state.parking = field.value;
+  } else if (field.name === "site_type") {
+    const index = Number(field.closest(".wish-item").dataset.index);
+    state.wishes[index].siteType = field.value;
+  } else {
+    return;
+  }
+  render();
+});
+
+// input: läuft bei jedem Tastendruck im Kommentarfeld.
+commentField.addEventListener("input", () => {
+  state.comment = commentField.value;
+  render();
+});
+
+grip.addEventListener("click", cycleDetent);
+
+// Drehen des Handys, Größe des Fensters: Rastpunkte neu berechnen.
+window.addEventListener("resize", applyDetent);
+
+// === 8. Start ==============================================================
+
+// Erstes Zeichnen ohne showView(): Beim Laden der Seite bleibt der Fokus,
+// wo er ist (kein Sprung zur Überschrift).
+render();
+applyDetent();
