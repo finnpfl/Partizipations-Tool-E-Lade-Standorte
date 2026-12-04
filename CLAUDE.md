@@ -14,7 +14,10 @@ pip install -r requirements.txt                      # nur Flask – nicht `pip 
 flask --app app run --debug                          # lokal: http://127.0.0.1:5000/ und /health
 pip install -r requirements-dev.txt                  # zusätzlich GeoPandas, nur für die Datenaufbereitung
 python scripts/prepare_data.py                       # aus dem Projektordner starten (relative Pfade)
+flask --app app run --host 0.0.0.0                   # Test am Handy im selben WLAN: http://<IP des Macs>:5000/
 ```
+
+**Feste Regel:** `--debug` nie zusammen mit `--host 0.0.0.0`. Der Debugger von Werkzeug erlaubt Codeausführung über den Browser, und mit `0.0.0.0` erreicht ihn jedes Gerät im Netz. `--debug` nur lokal (127.0.0.1).
 
 ```bash
 pytest                                               # alle Tests (pytest steht in requirements-dev.txt)
