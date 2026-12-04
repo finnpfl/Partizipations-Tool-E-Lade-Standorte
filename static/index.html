@@ -15,11 +15,13 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <h1 class="visually-hidden">Ladewunsch Sossenheim: Karte der Ladesäulen und des 250-m-Rasters</h1>
+  <h1 class="visually-hidden">Ladewunsch Sossenheim: Befragung zu fehlenden Ladesäulen</h1>
 
   <main id="map" aria-label="Karte von Frankfurt-Sossenheim"></main>
 
-  <!-- Wird von map.js ein- und ausgeblendet (nur unter SELECT_MIN_ZOOM sichtbar). -->
+  <!-- Hinweiszeile oben auf der Karte. map.js zeigt hier den Zoom-Hinweis
+       (unter SELECT_MIN_ZOOM), survey.js Hinweise beim Antippen
+       (z. B. „schon 3 Orte“). -->
   <p id="zoom-hint" class="map-hint glass text-caption" role="status" hidden>
     Zum Auswählen heranzoomen oder Quadrat antippen.
   </p>
@@ -28,7 +30,171 @@
     <p class="map-hint glass text-caption">Die Karte braucht JavaScript. Bitte schalten Sie es in Ihrem Browser ein.</p>
   </noscript>
 
+  <!-- ===================================================================
+       Bottom-Sheet mit der Befragung (Issue #10/#11)
+       Am Handy unten über der Karte, ab 768px als Seitenleiste links.
+       Alle Ansichten stehen hier fest im HTML; survey.js blendet je nach
+       Zustand genau eine ein (Attribut hidden) und füllt die Wunschliste.
+       =================================================================== -->
+  <aside id="sheet" class="sheet" aria-label="Befragung">
+    <!-- Tippen wechselt zum nächsten Rastpunkt (klein → mittel → groß). -->
+    <button type="button" id="sheet-grip" class="sheet-grip" aria-label="Formular größer oder kleiner stellen"></button>
+
+    <div class="sheet-views">
+
+      <!-- Start -->
+      <section class="view" data-view="start" aria-labelledby="title-start">
+        <header class="view-head">
+          <h2 id="title-start" class="text-display" tabindex="-1">Wo fehlt Ihnen eine Ladesäule?</h2>
+        </header>
+        <div class="view-body">
+          <p>Die Frankfurt UAS fragt, wo in Sossenheim öffentliche Ladesäulen fehlen. Ihre Antwort geht an das Amt für Straßenbau und Erschließung und fließt in die Planung ein. Ob und wo eine Säule gebaut wird, entscheidet die Stadt.</p>
+          <p>Wer kein E-Auto hat oder keins plant, ist genauso gefragt.</p>
+          <p class="note">3 Schritte, keine Anmeldung. Wir speichern nur das 250-m-Quadrat, keine Adresse.</p>
+        </div>
+      </section>
+
+      <!-- Schritt 1: Wohnort -->
+      <section class="view" data-view="home" aria-labelledby="title-home" hidden>
+        <header class="view-head">
+          <div class="step-row">
+            <button type="button" class="link link--small" data-action="back">Zurück</button>
+            <span class="text-caption tabular">Schritt 1 von 3</span>
+          </div>
+          <h2 id="title-home" class="text-title" tabindex="-1">Wo wohnen Sie?</h2>
+          <p class="view-lead">Tippen Sie auf das Quadrat, in dem Sie wohnen.</p>
+        </header>
+        <div class="view-body">
+          <p class="note">Wir speichern nur das 250-m-Quadrat, keine Adresse.</p>
+          <p id="home-summary" hidden></p>
+        </div>
+      </section>
+
+      <!-- Schritt 2: Auto und Stellplatz -->
+      <section class="view" data-view="car" aria-labelledby="title-car" hidden>
+        <header class="view-head">
+          <div class="step-row">
+            <button type="button" class="link link--small" data-action="back">Zurück</button>
+            <span class="text-caption tabular">Schritt 2 von 3</span>
+          </div>
+          <h2 id="title-car" class="text-title" tabindex="-1">Ihr Auto und Ihr Stellplatz</h2>
+        </header>
+        <div class="view-body">
+          <!-- Die Werte (value) gehen 1:1 an die API: EV_STATUS in db.py -->
+          <fieldset class="choices">
+            <legend class="text-label">Haben Sie ein E-Auto?</legend>
+            <label class="choice"><input type="radio" name="ev_status" value="owns_ev"> Ich habe ein E-Auto</label>
+            <label class="choice"><input type="radio" name="ev_status" value="planned_3m"> Ich plane eins in den nächsten 3 Monaten</label>
+            <label class="choice"><input type="radio" name="ev_status" value="planned_6m"> … in den nächsten 6 Monaten</label>
+            <label class="choice"><input type="radio" name="ev_status" value="planned_12m"> … in den nächsten 12 Monaten</label>
+            <label class="choice"><input type="radio" name="ev_status" value="not_planned"> Ich plane keins</label>
+          </fieldset>
+          <!-- PARKING in db.py -->
+          <fieldset class="choices">
+            <legend class="text-label">Wo parken Sie Ihr Auto meistens?</legend>
+            <label class="choice"><input type="radio" name="parking" value="own_with_charging"> Eigener Stellplatz mit Lademöglichkeit</label>
+            <label class="choice"><input type="radio" name="parking" value="own_without_charging"> Eigener Stellplatz ohne Lademöglichkeit</label>
+            <label class="choice"><input type="radio" name="parking" value="none_street"> Kein eigener Stellplatz, ich parke auf der Straße</label>
+          </fieldset>
+          <p class="text-caption">Kein Auto? Wählen Sie „Ich plane keins“ und die Antwort, die am ehesten passt.</p>
+        </div>
+      </section>
+
+      <!-- Schritt 3: Wunschorte -->
+      <section class="view" data-view="wishes" aria-labelledby="title-wishes" hidden>
+        <header class="view-head">
+          <div class="step-row">
+            <button type="button" class="link link--small" data-action="back">Zurück</button>
+            <span class="text-caption tabular">Schritt 3 von 3</span>
+          </div>
+          <h2 id="title-wishes" class="text-title" tabindex="-1">Wo fehlt Ihnen eine Ladesäule?</h2>
+          <p class="view-lead">Wählen Sie bis zu 3 Orte, an denen Ihnen eine Ladesäule fehlt.</p>
+        </header>
+        <div class="view-body">
+          <!-- survey.js füllt die Liste aus #wish-template, einmal je Wunsch. -->
+          <ol id="wish-list" class="wish-list" aria-label="Ihre Wunschorte"></ol>
+          <p id="wish-empty" class="text-caption">Noch kein Ort gewählt. Tippen Sie auf die Karte.</p>
+
+          <div class="field">
+            <label class="text-label" for="comment">Möchten Sie noch etwas sagen? (freiwillig)</label>
+            <textarea id="comment" name="comment" class="field-input field-textarea" rows="3"
+                      aria-describedby="comment-count comment-hint"></textarea>
+            <p id="comment-count" class="text-caption tabular field-count">Noch 280 von 280 Zeichen</p>
+            <p id="comment-hint" class="text-caption">Bitte keine persönlichen Angaben wie Namen oder Adressen. Ihr Kommentar wird nicht veröffentlicht.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Danke -->
+      <section class="view" data-view="thanks" aria-labelledby="title-thanks" hidden>
+        <header class="view-head">
+          <h2 id="title-thanks" class="text-title" tabindex="-1">Danke für Ihre Antwort</h2>
+        </header>
+        <div class="view-body">
+          <p>Ihre Antwort ist gespeichert. Die Ergebnisse gehen nach Ende der Befragung an das Amt für Straßenbau und Erschließung.</p>
+          <p id="thanks-lock">Aus diesem Browser ist keine zweite Antwort möglich.</p>
+          <!-- Nur im Admin-Modus sichtbar -->
+          <button type="button" id="admin-again" class="link" data-action="admin-again" hidden>Weitere Testantwort</button>
+        </div>
+      </section>
+
+      <!-- Schon teilgenommen (#11) -->
+      <section class="view" data-view="done-before" aria-labelledby="title-done-before" hidden>
+        <header class="view-head">
+          <h2 id="title-done-before" class="text-title" tabindex="-1">Sie haben schon teilgenommen</h2>
+        </header>
+        <div class="view-body">
+          <p>Aus diesem Browser ist schon eine Antwort eingegangen. Danke dafür.</p>
+          <p class="note">Pro Browser nehmen wir eine Antwort an. So kann niemand allein das Ergebnis verschieben. Ihr Browser merkt sich das selbst; auf unserem Server speichern wir dazu nichts.</p>
+          <p class="text-caption">Die Ergebnisse gehen nach Ende der Befragung an das Amt für Straßenbau und Erschließung.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Fuß: bleibt bei jedem Rastpunkt sichtbar. -->
+    <div class="sheet-foot">
+      <!-- Admin-Weg (#11): nur nach Aufruf mit #admin sichtbar. Der Schlüssel
+           bleibt im Arbeitsspeicher und wird nirgends gespeichert. -->
+      <form id="admin-form" class="admin-form" hidden>
+        <label class="text-label" for="admin-key">Admin-Schlüssel</label>
+        <input id="admin-key" class="field-input" type="password" autocomplete="off" required>
+        <button type="submit" class="link">Testmodus starten</button>
+      </form>
+      <p id="admin-badge" class="note note--admin" hidden>Admin-Modus: Antworten werden als Test markiert.</p>
+
+      <button type="button" id="primary-button" class="button" data-action="primary">Befragung starten</button>
+      <!-- Status: was noch fehlt bzw. Hinweis vor dem Senden -->
+      <p id="foot-status" class="text-caption" aria-live="polite"></p>
+      <!-- Fehler beim Senden -->
+      <p id="foot-error" class="error-text" role="alert" hidden></p>
+    </div>
+  </aside>
+
+  <!-- Vorlage für einen Wunschort in Schritt 3. <template> wird nicht
+       angezeigt; survey.js kopiert den Inhalt je Wunsch und setzt Nummer,
+       Text und ids. Die Werte im select gehen 1:1 an die API: SITE_TYPES in db.py -->
+  <template id="wish-template">
+    <li class="wish-item">
+      <span class="wish-badge tabular" aria-hidden="true"></span>
+      <span class="wish-name text-label"></span>
+      <button type="button" class="link link--small" data-action="remove-wish">Entfernen</button>
+      <label class="visually-hidden wish-select-label">Art des Orts</label>
+      <select class="field-input field-select" name="site_type">
+        <option value="">Bitte wählen</option>
+        <option value="street">Am Straßenrand</option>
+        <option value="retail_parking">Supermarkt- oder Geschäftsparkplatz</option>
+        <option value="garage">Quartiersgarage oder Parkhaus</option>
+        <option value="residential">Wohnanlage oder Hof</option>
+        <option value="station_pr">Bahnhof oder Park-and-Ride</option>
+      </select>
+    </li>
+  </template>
+
+  <!-- Reihenfolge wichtig: state.js legt den Zustand an, den map.js und
+       survey.js lesen. defer: Skripte laufen erst, wenn das HTML gelesen ist. -->
   <script src="/static/vendor/leaflet/leaflet.js" defer></script>
+  <script src="/static/js/state.js" defer></script>
   <script src="/static/js/map.js" defer></script>
+  <script src="/static/js/survey.js" defer></script>
 </body>
 </html>
