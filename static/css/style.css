@@ -358,6 +358,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* --- Nummern der Wunschzellen (#10) ---------------------------------------- */
+
+/* Leaflet setzt den Marker als 24 × 24-px-Kasten auf die Zellmitte. */
+.wish-number {
+  display: grid;
+  place-items: center;
+  color: var(--surface-raised);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* --- Popups (Ladesäulen) --------------------------------------------------- */
 
 .leaflet-popup-content-wrapper,

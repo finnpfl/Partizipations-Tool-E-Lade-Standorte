@@ -46,6 +46,11 @@ function wishIndex(cellId) {
   return state.wishes.findIndex((wish) => wish.cellId === cellId);
 }
 
+// Nur in Schritt 1 (Wohnort) und 3 (Wunschorte) wählt ein Tipp eine Zelle aus.
+function canSelectCells() {
+  return state.view === "home" || state.view === "wishes";
+}
+
 // Länge des Kommentars wie in Python gezählt. "😀".length ist in JavaScript
 // 2 (zwei UTF-16-Einheiten), len("😀") in Python 1. Array.from() zerlegt
 // den Text in Zeichen und zählt dadurch wie der Server.

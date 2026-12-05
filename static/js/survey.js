@@ -40,6 +40,8 @@ const BUTTON_TEXT = {
 
 const TEXT_SENDING = "Wird gesendet …";
 const TEXT_BEFORE_SEND = "Nach dem Senden können Sie die Antwort nicht mehr ändern.";
+const TEXT_MAX_WISHES = "Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen.";
+const TEXT_START_FIRST = "Tippen Sie zuerst auf „Befragung starten“.";
 
 // Ab dieser Breite ist das Sheet eine feste Seitenleiste (wie in style.css).
 const sidebarQuery = window.matchMedia("(min-width: 768px)");
@@ -87,6 +89,7 @@ function render() {
   renderComment();
   renderFoot();
   renderAdmin();
+  renderMap();   // map.js: Zellen, Wohnring, Nummern, Hinweiszeile
 }
 
 function renderHome() {
@@ -130,7 +133,8 @@ function createWishItem(wish, index) {
   const item = wishTemplate.content.firstElementChild.cloneNode(true);
   item.dataset.index = String(index);
   item.querySelector(".wish-badge").textContent = String(number);
-  item.querySelector(".wish-name").textContent = `Ort ${number}`;
+  item.querySelector(".wish-name").textContent =
+    cellHasStation(wish.cellId) ? `Ort ${number} · hat schon eine Ladesäule` : `Ort ${number}`;
   item.querySelector('[data-action="remove-wish"]').setAttribute("aria-label", `Ort ${number} entfernen`);
 
   const select = item.querySelector("select");
@@ -196,6 +200,7 @@ function showView(view, direction = "next") {
   // Fokus auf die neue Überschrift: Screenreader sagen den neuen Schritt an.
   // preventScroll: Der Browser soll dafür nichts verschieben.
   currentSection().querySelector("h2").focus({ preventScroll: true });
+  if (canSelectCells()) zoomForSelection();   // map.js
 }
 
 function animateView(direction) {
@@ -249,6 +254,11 @@ function applyDetent() {
   document.body.classList.toggle("sheet-is-large", state.sheetDetent === "large");
 }
 
+// Wie viele Pixel der Karte deckt das Sheet unten ab? (für map.js)
+function sheetOverlap() {
+  return sidebarQuery.matches ? 0 : detentHeight(state.sheetDetent);
+}
+
 function setDetent(name) {
   state.sheetDetent = name;
   applyDetent();
@@ -269,6 +279,30 @@ function onPrimary() {
   } else {
     goNext();
   }
+}
+
+// Ein Tipp auf eine Zelle (aus map.js, ab Zoomstufe 15).
+function onCellSelected(cellId) {
+  if (state.view === "home") {
+    state.homeCell = cellId;            // erneutes Tippen wählt einfach neu
+    state.mapHint = null;
+  } else if (state.view === "wishes") {
+    const index = wishIndex(cellId);
+    if (index >= 0) {
+      state.wishes.splice(index, 1);    // schon gewählt → abwählen
+      state.mapHint = null;
+    } else if (state.wishes.length >= MAX_WISHES) {
+      state.mapHint = TEXT_MAX_WISHES;  // nichts ändern, nur erklären
+    } else {
+      state.wishes.push({ cellId, siteType: "" });
+      state.mapHint = null;
+    }
+  } else if (state.view === "start") {
+    state.mapHint = TEXT_START_FIRST;
+  } else {
+    return;                             // in den übrigen Ansichten passiert nichts
+  }
+  render();
 }
 
 function removeWish(index) {
