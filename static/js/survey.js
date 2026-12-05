@@ -43,6 +43,14 @@ const TEXT_BEFORE_SEND = "Nach dem Senden können Sie die Antwort nicht mehr än
 const TEXT_MAX_WISHES = "Sie haben schon 3 Orte gewählt. Tippen Sie auf einen davon, um ihn zu entfernen.";
 const TEXT_START_FIRST = "Tippen Sie zuerst auf „Befragung starten“.";
 
+// Fehler beim Senden (design.md: „Das hat nicht geklappt …“ für 429).
+const TEXT_RATE_LIMIT = "Das hat nicht geklappt. Bitte versuchen Sie es in ein paar Minuten erneut.";
+const TEXT_OFFLINE = "Keine Verbindung zum Server. Bitte prüfen Sie Ihre Internetverbindung und tippen Sie dann erneut auf „Antwort senden“.";
+const TEXT_GENERIC = "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.";
+
+const API_URL = "/api/responses";
+const ADMIN_HEADER = "X-Admin-Key";   // wie ADMIN_HEADER in app.py
+
 // Ab dieser Breite ist das Sheet eine feste Seitenleiste (wie in style.css).
 const sidebarQuery = window.matchMedia("(min-width: 768px)");
 
@@ -64,6 +72,7 @@ const commentCount = document.getElementById("comment-count");
 const primaryButton = document.getElementById("primary-button");
 const footStatus = document.getElementById("foot-status");
 const footError = document.getElementById("foot-error");
+const openListLink = document.getElementById("open-list");
 
 const adminForm = document.getElementById("admin-form");
 const adminKeyField = document.getElementById("admin-key");
@@ -165,13 +174,17 @@ function renderFoot() {
   // Gesperrt, solange etwas fehlt oder gerade gesendet wird.
   primaryButton.disabled = missing.length > 0 || state.sending;
 
-  if (missing.length > 0) {
+  if (state.sendError) {
+    footStatus.textContent = "";          // statt des Hinweises steht der Fehler da
+  } else if (missing.length > 0) {
     footStatus.textContent = `Es fehlt noch: ${missing.join(", ")}.`;
   } else if (state.view === "wishes") {
     footStatus.textContent = TEXT_BEFORE_SEND;
   } else {
     footStatus.textContent = "";
   }
+
+  openListLink.hidden = !(state.view === "wishes" && state.sheetDetent === "small" && state.wishes.length > 0);
 
   footError.hidden = !state.sendError;
   footError.textContent = state.sendError ?? "";
@@ -261,6 +274,7 @@ function sheetOverlap() {
 
 function setDetent(name) {
   state.sheetDetent = name;
+  render();        // z. B. Link „Liste öffnen“ ein- oder ausblenden
   applyDetent();
 }
 
@@ -311,10 +325,100 @@ function removeWish(index) {
   render();
 }
 
-// Folgt in Schritt E (fetch an POST /api/responses).
-function submitResponse() {}
+// === 7. Senden =============================================================
+// async/await: fetch() liefert ein Promise – ein Versprechen auf ein
+// Ergebnis, das erst später kommt. „await“ wartet darauf, ohne die Seite
+// einzufrieren; bis die Antwort da ist, bleibt die Oberfläche bedienbar.
 
-// === 7. Ereignisse =========================================================
+async function submitResponse() {
+  if (state.sending) return;            // zweites Tippen während des Sendens
+  state.sending = true;                 // Button: „Wird gesendet …“, gesperrt
+  state.sendError = null;
+  render();
+
+  const headers = { "Content-Type": "application/json" };
+  if (state.adminKey) headers[ADMIN_HEADER] = state.adminKey;
+
+  let response;
+  try {
+    response = await fetch(API_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(buildPayload()),
+    });
+  } catch (error) {
+    // fetch scheitert nur, wenn gar keine Antwort ankommt: kein Netz,
+    // Server nicht erreichbar. Eingaben bleiben erhalten.
+    state.sending = false;
+    state.sendError = TEXT_OFFLINE;
+    render();
+    return;
+  }
+
+  // Ab hier hat der Server geantwortet – mit Erfolg oder mit einem Fehler.
+  // Wichtig: fetch wirft bei 400 oder 429 KEINEN Fehler, das müssen wir
+  // am Statuscode selbst erkennen.
+  state.sending = false;
+
+  if (response.status === 201) {
+    // Erst jetzt ist die Antwort wirklich gespeichert.
+    if (!state.adminKey) markParticipated();   // #11, im Admin-Modus nicht
+    showView("thanks");
+    return;
+  }
+
+  if (response.status === 429) {
+    state.sendError = TEXT_RATE_LIMIT;   // eigener, verständlicher Text
+  } else {
+    // 400 (Eingabe ungültig), 403 (falscher Admin-Schlüssel), 413 …:
+    // app.py schickt eine deutsche Meldung im Feld "error".
+    state.sendError = (await readError(response)) || TEXT_GENERIC;
+  }
+  if (response.status === 403) {
+    // Falscher Schlüssel: neu eingeben lassen, statt ihn weiter zu senden.
+    state.adminKey = null;
+    state.adminFormOpen = true;
+  }
+  render();
+}
+
+// Liest {"error": "..."} aus der Antwort. Kommt kein JSON (z. B. eine
+// Fehlerseite eines Proxys), gibt es null statt eines Absturzes.
+async function readError(response) {
+  try {
+    const data = await response.json();
+    return typeof data.error === "string" ? data.error : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// === 8. Admin-Weg (#11) ====================================================
+
+function startAdminMode(key) {
+  state.adminKey = key;                 // nur hier, nur im Arbeitsspeicher
+  state.adminFormOpen = false;
+  if (state.view === "done-before") {
+    showView("start");                  // Sperre umgehen: Befragung beginnen
+  } else {
+    // z. B. nach einem falschen Schlüssel in Schritt 3: dort bleiben und
+    // mit dem neuen Schlüssel erneut senden.
+    state.sendError = null;
+    render();
+  }
+}
+
+// „Weitere Testantwort“: Antworten leeren, Admin-Modus bleibt.
+function resetForNextTest() {
+  state.homeCell = null;
+  state.evStatus = null;
+  state.parking = null;
+  state.wishes = [];
+  state.comment = "";
+  showView("start");
+}
+
+// === 9. Ereignisse =========================================================
 // Event-Delegation: Ein Listener am Sheet statt einer an jedem Button.
 // event.target ist das angetippte Element, closest() sucht von dort nach
 // oben das nächste Element mit data-action.
@@ -326,6 +430,23 @@ sheet.addEventListener("click", (event) => {
   if (action === "primary") onPrimary();
   else if (action === "back") goBack();
   else if (action === "remove-wish") removeWish(Number(target.closest(".wish-item").dataset.index));
+  else if (action === "admin-again") resetForNextTest();
+  else if (action === "open-list") setDetent("medium");
+});
+
+adminForm.addEventListener("submit", (event) => {
+  event.preventDefault();               // Formular nicht an den Server schicken
+  const key = adminKeyField.value.trim();
+  adminKeyField.value = "";             // Feld sofort leeren
+  if (key) startAdminMode(key);
+});
+
+// #admin an die Adresse einer schon offenen Seite angehängt: Der Browser
+// lädt dann nicht neu, sondern meldet nur „hashchange“.
+window.addEventListener("hashchange", () => {
+  if (!consumeAdminHash()) return;
+  state.adminFormOpen = true;
+  render();
 });
 
 // change: Radio gewählt oder Auswahlfeld geändert.
@@ -355,7 +476,13 @@ grip.addEventListener("click", cycleDetent);
 // Drehen des Handys, Größe des Fensters: Rastpunkte neu berechnen.
 window.addEventListener("resize", applyDetent);
 
-// === 8. Start ==============================================================
+// === 10. Start =============================================================
+
+// #11: Hat dieser Browser schon geantwortet? Dann gleich „Schon teilgenommen“.
+// Mit #admin in der Adresse erscheint zusätzlich das Feld für den Schlüssel.
+state.view = hasParticipated() ? "done-before" : "start";
+state.sheetDetent = DETENT_FOR_VIEW[state.view];
+state.adminFormOpen = consumeAdminHash();
 
 // Erstes Zeichnen ohne showView(): Beim Laden der Seite bleibt der Fokus,
 // wo er ist (kein Sprung zur Überschrift).

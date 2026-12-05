@@ -245,6 +245,7 @@ def test_site_type_has_no_preselection(page):
     "280",                                    # Zeichengrenze
     "Pro Browser nehmen wir eine Antwort an", # Begründung der Sperre (#11)
     "Aus diesem Browser ist keine zweite Antwort möglich.",
+    "Liste öffnen",                           # Standorttypen bei kleinem Sheet
 ])
 def test_page_contains_text(html, text):
     assert text in html
