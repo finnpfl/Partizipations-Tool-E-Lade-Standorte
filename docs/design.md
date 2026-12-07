@@ -130,7 +130,7 @@ Unten links steht immer eine kleine Legende auf `surface-glass` mit genau diesen
 - **Startansicht:** zwei, drei Sätze: wer fragt (Frankfurt UAS), was mit der Antwort passiert (geht an das ASE, keine Zusage), dass auch Menschen ohne E-Auto gefragt sind, und der Datenschutz-Kurzhinweis. Dazu eine harte Angabe: „3 Schritte, keine Anmeldung.“
 - **Schrittanzeige** im Stil `title`: „Schritt 2 von 3“ über der Überschrift. Jeder Schritt hat einen Zurück-Link oben links. Man kann jeden Schritt verlassen, nichts sperrt.
 - **Pro Ansicht ein Haupt-Button** (`brand`, volle Breite). Er ist erst aktiv, wenn der Schritt vollständig ist. Darunter steht in `caption`, was noch fehlt.
-- **Schritt 3** zeigt die gewählten Orte als Liste (Nummer und „Entfernen“). Diese Liste ist zugleich die Zusammenfassung vor dem Senden. Ein extra Bestätigungsdialog entfällt. Unter jedem Ort steht das Auswahlfeld für den Standorttyp über die volle Breite, damit die längste Antwort nicht abgeschnitten wird. Die Antworten: „Am Straßenrand“, „Supermarkt- oder Geschäftsparkplatz“, „Quartiersgarage oder Parkhaus“, „Wohnanlage oder Hof“, „Bahnhof oder Park-and-Ride“.
+- **Schritt 3** zeigt die gewählten Orte als Liste (Nummer und „Entfernen“). Diese Liste ist zugleich die Zusammenfassung vor dem Senden. Ein extra Bestätigungsdialog entfällt. Unter jedem Ort steht das Auswahlfeld für den Standorttyp über die volle Breite, damit die längste Antwort nicht abgeschnitten wird. Die Antworten: „Am Straßenrand“, „Supermarkt- oder Geschäftsparkplatz“, „Quartiersgarage oder Parkhaus“, „Wohnanlage oder Hof“, „Bahnhof oder Park-and-Ride“. Das Auswahlfeld beginnt leer („Bitte wählen“), der Standorttyp ist Pflicht. Steht das Sheet auf „klein“, ist die Liste ausgeblendet; dann steht im Fuß der Textlink „Liste öffnen“, der das Sheet auf „groß“ stellt (wie Mockup 06).
 - **Kommentar:** freiwillig, Zähler „Noch … von 280 Zeichen“, darunter: „Bitte keine persönlichen Angaben wie Namen oder Adressen. Ihr Kommentar wird nicht veröffentlicht.“
 - **Danke** sagt zusätzlich: „Aus diesem Browser ist keine zweite Antwort möglich.“ (#11)
 - **Schon teilgenommen** (#11) erscheint, wenn der Browser schon geantwortet hat, und erklärt die Sperre in einem Satz: Pro Browser nehmen wir eine Antwort an, damit niemand allein das Ergebnis verschiebt; der Browser merkt sich das selbst, der Server speichert dazu nichts.
@@ -142,17 +142,19 @@ Das Sheet hat drei Rastpunkte:
 | Rastpunkt | Höhe | Wann |
 | --- | --- | --- |
 | Klein | Griff, Überschrift und Haupt-Button sichtbar (ca. 160px + sicherer Bereich) | Schritte 1 und 3, damit die Karte frei ist |
-| Mittel | 50 % der Höhe | Startansicht, Danke |
+| Mittel | 50 % der Höhe, aber mindestens 160px Inhalt zwischen Kopf und Fuß | Startansicht, Danke |
 | Groß | bis 24px unter den oberen Rand | Schritt 2 (Formular) |
 
 - **Griff:** 36 × 5px, `line`, oben mittig. Die Antippfläche um den Griff ist 44px hoch. Tippen auf den Griff wechselt zum nächsten Rastpunkt (für alle, die nicht ziehen wollen oder können).
-- **Ziehen folgt dem Finger 1:1** und merkt sich, wo gegriffen wurde. Die Karte bleibt währenddessen bedienbar.
-- **Loslassen:** Aus der Geschwindigkeit wird der Endpunkt hochgerechnet (`Endpunkt = Position + (v / 1000) · 0,998 / (1 − 0,998)`). Das Sheet rastet am Punkt, der dem hochgerechneten Endpunkt am nächsten liegt. Ein kurzer Wisch nach oben reicht also, um das Sheet ganz zu öffnen.
+- **Ziehen folgt dem Finger 1:1** (Version 1) und merkt sich, wo gegriffen wurde. Ziehflächen sind Griff und Kopf des Sheets (`touch-action: none` nur dort); im Inhalt wird normal gescrollt, Buttons im Kopf bleiben Buttons. Die Karte bleibt währenddessen bedienbar. Das Sheet lässt sich nicht kleiner als „klein“ und nicht größer als „groß“ ziehen.
+- **Loslassen (Version 1):** Das Sheet rastet am nächstgelegenen Rastpunkt ein, mit dem CSS-Übergang von 250 ms (bei „Bewegung reduzieren“ ohne Übergang).
+- **Loslassen mit Schwung (nach dem Go-Live):** Aus der Geschwindigkeit wird der Endpunkt hochgerechnet (`Endpunkt = Position + (v / 1000) · 0,998 / (1 − 0,998)`). Das Sheet rastet am Punkt, der dem hochgerechneten Endpunkt am nächsten liegt. Ein kurzer Wisch nach oben reicht dann, um das Sheet ganz zu öffnen.
+- **Formularfelder:** Wird ein Auswahlfeld oder das Kommentarfeld angetippt, während das Sheet auf „klein“ oder „mittel“ steht, geht es auf „groß“, damit die Tastatur von iOS nichts verdeckt.
 - **Feder statt fester Dauer (nach dem Go-Live):** Das Sheet läuft mit der Geschwindigkeit des Fingers weiter (Dämpfung 0,8, Ansprechzeit 0,3 s). Ohne vorangegangenen Wisch, etwa beim Schrittwechsel, ohne Überschwingen (Dämpfung 1,0, Ansprechzeit 0,35 s).
 - **Unterbrechbar:** Wer das Sheet während der Bewegung greift, hält es an der aktuellen Stelle fest. Jede neue Bewegung startet am aktuellen Wert, nie am Ziel.
-- **Weicher Anschlag:** Über den obersten Rastpunkt hinaus folgt das Sheet nur noch gebremst und federt zurück.
+- **Weicher Anschlag (nach dem Go-Live):** Über den obersten Rastpunkt hinaus folgt das Sheet nur noch gebremst und federt zurück. In Version 1 hält es am Rastpunkt fest an.
 - **Gleicher Weg hin und zurück:** Das Sheet kommt von unten und geht nach unten. Der nächste Schritt schiebt sich von rechts herein, „Zurück“ schiebt ihn nach rechts hinaus.
-- **Umsetzung ohne neue Abhängigkeit:** eine kleine, selbst geschriebene Federfunktion mit `requestAnimationFrame` (etwa 30 Zeilen), animiert wird nur `transform`. Falls das zu aufwendig wird: CSS-Übergang von 250 ms, Rastpunkte trotzdem nach Geschwindigkeit. Fester Rastpunkt ohne Ziehen ist die letzte Rückfallebene und muss immer funktionieren.
+- **Umsetzung ohne neue Abhängigkeit:** Version 1 ändert die Höhe des Sheets mit einem CSS-Übergang von 250 ms; einfaches Ziehen gehört dazu. Nach dem Go-Live: eine kleine, selbst geschriebene Federfunktion mit `requestAnimationFrame` (etwa 30 Zeilen) für Schwung und Feder. Tippen auf den Griff (fester Rastpunkt ohne Ziehen) ist die Rückfallebene und muss immer funktionieren.
 
 ### Rückmeldung bei Berührung
 
@@ -356,3 +358,4 @@ Alle Kontraste nach WCAG 2.2 berechnet. „Karte“ meint die häufigste Fläche
 - **Neue Tokens:** `surface-glass`, `grid`, `brand-strong`, `disabled`, `space-3`, `space-8`, `radius-lg`, Schatten und Bewegung.
 - **Hintergrundkarte (nach dem Handy-Test, 02.12.2026):** basemap.de Web Raster Grau (BKG) statt OpenStreetMap, Kontraste zur Karte neu gemessen. Rasterkante 1,5px. Die Karte reicht bis unter die Statusleiste. Quellenangabe am Handy in Kurzform. Rasterkante `grid` auf `#4a78a8` abgedunkelt (3,4:1). Neues Token `station-fill` (Graublau) für Ladesäulen-Zellen; `brand-tint` nur noch für Hinweise und Radio-Zeilen.
 - **Mockups (03.12.2026):** Bilder aller Ansichten in `docs/mockups/`, erzeugt aus dem Prototyp. Dabei festgelegt: Ansicht „Schon teilgenommen“ (#11), der Hinweis „schon 3 Orte“ steht in der Hinweiszeile auf der Karte, Sendefehler unter dem Button, kürzere Standorttyp-Texte, Kommentar-Hinweis und Danke-Text.
+- **Umsetzung #10/#11 (05.–07.12.2026, nach Handy-Test):** Einfaches Ziehen des Sheets gehört zu Version 1, Schwung und Feder kommen nach dem Go-Live. „Mittel“ zeigt mindestens 160px Inhalt. Formularfeld angetippt → Sheet „groß“. Link „Liste öffnen“ (Sheet „groß“) in Schritt 3 bei kleinem Sheet, weil die Standorttypen sonst nicht zu sehen sind. Standorttyp ohne Vorauswahl. Admin-Weg über `#admin` mit Passwortfeld (docs/schutzkonzept.md).
