@@ -448,6 +448,21 @@ body {
   transition: height var(--dur-sheet) var(--ease-out);
 }
 
+/* Beim Ziehen folgt das Sheet dem Finger direkt, ohne Übergang. */
+.sheet--dragging {
+  transition: none;
+}
+
+/* Griff und Kopf sind die Ziehflächen: touch-action: none heißt, der
+   Browser scrollt oder zoomt hier nicht selbst, wir bekommen die Bewegung.
+   Nur hier – im Inhalt (.view-body) bleibt normales Scrollen. */
+.sheet-grip,
+.view-head {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .sheet-grip {
   position: relative;
   flex: none;
@@ -786,6 +801,13 @@ body {
 
   .sheet-grip {
     display: none;
+  }
+
+  /* Seitenleiste: nichts zu ziehen, Überschriften wieder markierbar. */
+  .view-head {
+    touch-action: auto;
+    -webkit-user-select: auto;
+    user-select: auto;
   }
 
   #map {

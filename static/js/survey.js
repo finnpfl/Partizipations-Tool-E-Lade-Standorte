@@ -29,6 +29,15 @@ const DETENT_CYCLE = ["small", "medium", "large"];
 // Rastpunkt „groß“ reicht bis 24px unter den oberen Rand.
 const LARGE_DETENT_GAP = 24;
 
+// „Mittel“ ist die halbe Fensterhöhe, zeigt aber mindestens so viel Inhalt
+// zwischen Kopf und Fuß. Sonst bleiben auf kleinen Handys (oder mit den
+// Leisten von Safari) nur wenige Pixel für die Wunschliste übrig.
+const MEDIUM_MIN_CONTENT = 160;
+
+// Bewegt sich der Finger am Griff weniger als das (in Pixeln), war es ein
+// Tipp und kein Ziehen (wie TAP_MOVE_TOLERANCE in map.js).
+const DRAG_TOLERANCE = 10;
+
 const BUTTON_TEXT = {
   start: "Befragung starten",
   home: "Wohnort bestätigen",
@@ -240,12 +249,15 @@ function goBack() {
 function detentHeight(name) {
   const windowHeight = window.innerHeight;
   const large = windowHeight - LARGE_DETENT_GAP;
-  if (name === "large") return large;
-  if (name === "medium") return Math.round(windowHeight * 0.5);
   // „klein“: Griff + Kopf der Ansicht + Fuß, also gerade Überschrift und Button.
   const head = currentSection().querySelector(".view-head");
-  const small = grip.offsetHeight + head.offsetHeight + foot.offsetHeight;
-  return Math.min(small, large);
+  const small = Math.min(grip.offsetHeight + head.offsetHeight + foot.offsetHeight, large);
+  if (name === "large") return large;
+  if (name === "medium") {
+    const half = Math.round(windowHeight * 0.5);
+    return Math.min(large, Math.max(half, small + MEDIUM_MIN_CONTENT));
+  }
+  return small;
 }
 
 // Setzt die Höhe des Sheets und schiebt Legende und Quellen der Karte
@@ -259,12 +271,27 @@ function applyDetent() {
     document.body.classList.remove("sheet-is-large");
     return;
   }
-  const height = detentHeight(state.sheetDetent);
   // data-detent nutzt style.css, z. B. um bei „klein“ den Inhalt auszublenden.
   sheet.dataset.detent = state.sheetDetent;
+  setSheetHeight(detentHeight(state.sheetDetent));
+  document.body.classList.toggle("sheet-is-large", state.sheetDetent === "large");
+}
+
+// Höhe des Sheets setzen; Legende und Quellen der Karte rücken mit.
+function setSheetHeight(height) {
   sheet.style.setProperty("--sheet-height", `${height}px`);
   root.style.setProperty("--map-inset-bottom", `calc(${height}px + var(--space-3))`);
-  document.body.classList.toggle("sheet-is-large", state.sheetDetent === "large");
+}
+
+// Der Rastpunkt, dessen Höhe am nächsten an height liegt.
+function nearestDetent(height) {
+  let nearest = DETENT_CYCLE[0];
+  for (const name of DETENT_CYCLE) {
+    if (Math.abs(detentHeight(name) - height) < Math.abs(detentHeight(nearest) - height)) {
+      nearest = name;
+    }
+  }
+  return nearest;
 }
 
 // Wie viele Pixel der Karte deckt das Sheet unten ab? (für map.js)
@@ -281,6 +308,65 @@ function setDetent(name) {
 function cycleDetent() {
   const index = DETENT_CYCLE.indexOf(state.sheetDetent);
   setDetent(DETENT_CYCLE[(index + 1) % DETENT_CYCLE.length]);
+}
+
+// --- Ziehen am Griff und am Kopf (Version 1: ohne Schwung) -----------------
+// Das Sheet folgt dem Finger 1:1 und rastet beim Loslassen am nächsten
+// Rastpunkt ein. drag ist wie tap in map.js nur der Zustand einer laufenden
+// Geste, keine Antwort – deshalb steht er hier und nicht in state.
+let drag = null;              // { pointerId, startY, startHeight, moved, onGrip }
+let suppressGripClick = false;
+
+function onDragStart(event) {
+  if (sidebarQuery.matches || drag) return;
+  if (!event.target.closest(".sheet-grip, .view-head")) return;
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  // Buttons im Kopf (z. B. „Zurück“) bleiben Buttons; nur der Griff zieht.
+  const control = event.target.closest("button, a, input, select, textarea");
+  if (control && control !== grip) return;
+  suppressGripClick = false;
+  drag = {
+    pointerId: event.pointerId,
+    startY: event.clientY,
+    // aktuelle Höhe, auch mitten im Übergang: Greifen hält das Sheet an
+    startHeight: sheet.getBoundingClientRect().height,
+    moved: false,
+    onGrip: event.target.closest(".sheet-grip") !== null,
+  };
+}
+
+function onDragMove(event) {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  const distance = drag.startY - event.clientY;   // nach oben positiv
+  if (!drag.moved) {
+    if (Math.abs(distance) < DRAG_TOLERANCE) return;
+    drag.moved = true;
+    sheet.classList.add("sheet--dragging");        // kein CSS-Übergang beim Ziehen
+    sheet.dataset.detent = "dragging";             // Inhalt sichtbar, auch von „klein“ aus
+  }
+  // Nicht kleiner als „klein“ und nicht größer als „groß“.
+  const height = drag.startHeight + distance;
+  setSheetHeight(Math.min(detentHeight("large"), Math.max(detentHeight("small"), height)));
+}
+
+function onDragEnd(event) {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  const { moved, onGrip } = drag;
+  drag = null;
+  if (!moved) return;                              // ein Tipp: click macht den Rest
+  // Nach dem Ziehen am Griff folgt noch ein click – der soll nicht
+  // zusätzlich zum nächsten Rastpunkt springen.
+  suppressGripClick = onGrip;
+  sheet.classList.remove("sheet--dragging");      // ab hier wieder 250-ms-Übergang
+  setDetent(nearestDetent(sheet.getBoundingClientRect().height));
+}
+
+function onGripClick() {
+  if (suppressGripClick) {
+    suppressGripClick = false;
+    return;
+  }
+  cycleDetent();
 }
 
 // === 6. Aktionen ===========================================================
@@ -431,7 +517,7 @@ sheet.addEventListener("click", (event) => {
   else if (action === "back") goBack();
   else if (action === "remove-wish") removeWish(Number(target.closest(".wish-item").dataset.index));
   else if (action === "admin-again") resetForNextTest();
-  else if (action === "open-list") setDetent("medium");
+  else if (action === "open-list") setDetent("large");   // wie Mockup 06
 });
 
 adminForm.addEventListener("submit", (event) => {
@@ -471,7 +557,31 @@ commentField.addEventListener("input", () => {
   render();
 });
 
-grip.addEventListener("click", cycleDetent);
+grip.addEventListener("click", onGripClick);
+
+// Ziehen: Beginn am Sheet, Bewegen und Loslassen am ganzen Fenster, weil
+// der Finger das Sheet beim Ziehen verlassen kann.
+sheet.addEventListener("pointerdown", onDragStart);
+window.addEventListener("pointermove", onDragMove);
+window.addEventListener("pointerup", onDragEnd);
+window.addEventListener("pointercancel", onDragEnd);
+
+// Formularfeld im Sheet angetippt: Sheet auf „groß“, damit die Tastatur
+// bzw. die Auswahlliste von iOS das Feld nicht verdeckt.
+sheet.addEventListener("focusin", (event) => {
+  if (sidebarQuery.matches) return;
+  if (!event.target.matches("select, textarea")) return;
+  if (state.sheetDetent !== "large") setDetent("large");
+});
+
+// Berührungen im Sheet gehören nicht zur Karte. Leaflet hängt für einige
+// Gesten (Zoomen mit zwei Fingern, langes Drücken in Safari) Listener an
+// das ganze document, die Standardaktionen verhindern können. Damit sie
+// Gesten im Sheet nicht sehen, endet die Weitergabe hier. passive: true –
+// wir verhindern selbst nichts, Scrollen bleibt erlaubt.
+for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+  sheet.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+}
 
 // Drehen des Handys, Größe des Fensters: Rastpunkte neu berechnen.
 window.addEventListener("resize", applyDetent);
