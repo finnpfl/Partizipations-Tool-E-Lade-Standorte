@@ -74,6 +74,12 @@
   --map-inset-right: calc(env(safe-area-inset-right, 0px) + var(--space-3));
   --map-inset-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
   --map-inset-left: calc(env(safe-area-inset-left, 0px) + var(--space-3));
+
+  /* Bottom-Sheet (#10): Dauer des Übergangs zwischen den Rastpunkten
+     (design.md, „Bewegung“: CSS-Übergang von 250 ms) und Breite der
+     Seitenleiste ab 768px. */
+  --dur-sheet: 250ms;
+  --sidebar-width: 400px;
 }
 
 /* === 3. Grundgerüst ======================================================== */
@@ -95,6 +101,13 @@ body {
      So bleibt oben kein Streifen in der Hintergrundfarbe der Seite. */
   position: fixed;
   inset: 0;
+}
+
+/* hidden heißt immer: unsichtbar. Ohne !important würde z. B.
+   .link { display: inline-flex } das Attribut hidden überstimmen, und
+   survey.js könnte Elemente nicht zuverlässig ausblenden. */
+[hidden] {
+  display: none !important;
 }
 
 /* Nur für Screenreader sichtbar. */
@@ -128,6 +141,9 @@ body {
 .text-label   { font-size: 0.875rem;  line-height: 1.43; font-weight: 600; letter-spacing: 0; }
 .text-button  { font-size: 1rem;      line-height: 1.25; font-weight: 600; letter-spacing: 0; }
 .text-caption { font-size: 0.8125rem; line-height: 1.4;  font-weight: 400; letter-spacing: 0.01em; color: var(--ink-muted); }
+
+/* Tabellenziffern: Zähler und Nummern springen nicht beim Hochzählen. */
+.tabular { font-variant-numeric: tabular-nums; }
 
 /* === 5. Leaflet an das Designsystem anpassen =============================== */
 
@@ -342,6 +358,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* --- Nummern der Wunschzellen (#10) ---------------------------------------- */
+
+/* Leaflet setzt den Marker als 24 × 24-px-Kasten auf die Zellmitte. */
+.wish-number {
+  display: grid;
+  place-items: center;
+  color: var(--surface-raised);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* --- Popups (Ladesäulen) --------------------------------------------------- */
 
 .leaflet-popup-content-wrapper,
@@ -392,27 +420,434 @@ body {
   text-align: center;
 }
 
-.map-hint[hidden] {
-  display: none;
-}
-
 .map-hint--error {
   color: var(--danger);
 }
 
-/* === 6. Medien-Abfragen ==================================================== */
+/* === 6. Bottom-Sheet mit der Befragung (#10) =============================== */
 
-/* Weniger Bewegung: Antippen bleibt als Farbwechsel, ohne Skalierung. */
+/* Aufbau (von oben nach unten): Griff · Ansichten · Fuß.
+   Die sichtbare Ansicht hat einen Kopf (Überschrift) und einen scrollbaren
+   Inhalt. Wird das Sheet niedriger, schrumpft nur der Inhalt – Kopf und
+   Fuß mit dem Haupt-Button bleiben immer sichtbar (Rastpunkt „klein“). */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* über der Hinweiszeile (1001) und den Leaflet-Knöpfen (1000) */
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* Höhe setzt survey.js je Rastpunkt; 50 % ist „mittel“ (Startansicht). */
+  height: var(--sheet-height, 50%);
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-lg);
+  transition: height var(--dur-sheet) var(--ease-out);
+}
+
+/* Beim Ziehen folgt das Sheet dem Finger direkt, ohne Übergang. */
+.sheet--dragging {
+  transition: none;
+}
+
+/* Griff und Kopf sind die Ziehflächen: touch-action: none heißt, der
+   Browser scrollt oder zoomt hier nicht selbst, wir bekommen die Bewegung.
+   Nur hier – im Inhalt (.view-body) bleibt normales Scrollen. */
+.sheet-grip,
+.view-head {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sheet-grip {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: var(--touch-min);     /* Antippfläche 44px, sichtbar nur 36 × 5px */
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.sheet-grip::after {
+  content: "";
+  position: absolute;
+  top: var(--space-2);
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  transform: translateX(-50%);
+}
+
+.sheet-views {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;                /* sonst schrumpft ein Flex-Kind nie unter seinen Inhalt */
+}
+
+.view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.view-head {
+  flex: none;
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+.view-head h2 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.view-lead {
+  margin: var(--space-1) 0 0;
+}
+
+/* Fokus wird beim Ansichtswechsel per JavaScript auf die Überschrift
+   gesetzt (für Screenreader). Ein Rahmen nur bei Tastaturbedienung. */
+.view-head h2:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.step-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.view-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;   /* Scrollen im Sheet zieht nicht die Seite mit */
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.view-body p {
+  margin: 0;
+}
+
+/* Rastpunkt „klein“: nur Kopf und Fuß. Ein Flex-Element schrumpft zwar auf
+   0, sein Padding aber nicht – darum den Inhalt hier ganz ausblenden. */
+.sheet[data-detent="small"] .view-body {
+  display: none;
+}
+
+/* Schrittwechsel: Der nächste Schritt schiebt sich von rechts herein,
+   „Zurück“ kommt von links (design.md, „Gleicher Weg hin und zurück“). */
+.view--enter-next { animation: view-in-next var(--dur-sheet) var(--ease-out); }
+.view--enter-back { animation: view-in-back var(--dur-sheet) var(--ease-out); }
+
+@keyframes view-in-next { from { opacity: 0; transform: translateX(24px); } }
+@keyframes view-in-back { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes view-fade    { from { opacity: 0; } }
+
+.sheet-foot {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+
+.sheet-foot p {
+  margin: 0;
+}
+
+/* Leere Statuszeile nimmt keinen Platz weg. */
+#foot-status:empty {
+  display: none;
+}
+
+/* --- Buttons und Links ------------------------------------------------------ */
+
+/* Haupt-Button: gefüllte Pille in brand, volle Breite (ein Stil für alle). */
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--surface-raised);
+  font: 600 1rem/1.25 var(--font-sans);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled {
+  background: var(--disabled);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+/* Neben-Aktionen als Textlink in brand, Antippfläche 44px hoch. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: 600 1rem/1.25 var(--font-sans);
+  cursor: pointer;
+}
+
+.link--small {
+  font-size: 0.875rem;
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled) { background: var(--brand-strong); }
+  .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+/* --- Formularelemente ------------------------------------------------------- */
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+/* Radio als ganze Zeile: die ganze Fläche ist antippbar. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.choice:active {
+  transform: scale(0.985);
+}
+
+/* Gewählte Zeile: 2px-Rand in brand auf brand-tint. Das Padding wird um
+   1px kleiner, damit die Zeile beim Wählen nicht springt. */
+.choice:has(input:checked) {
+  padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px);
+  border: 2px solid var(--brand);
+  background: var(--brand-tint);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* Eingabefelder: nie unter 16px Schrift, sonst zoomt iOS beim Antippen. */
+.field-input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font-sans);
+}
+
+.field-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.field-input--error {
+  border: 2px solid var(--danger);
+}
+
+.field-count {
+  justify-self: end;
+}
+
+.error-text {
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.43;
+}
+
+.note {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+
+.note--admin {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+/* --- Wunschliste (Schritt 3) ------------------------------------------------ */
+
+.wish-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Nummer · Name · Entfernen, darunter das Auswahlfeld über die volle Breite */
+.wish-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.wish-item .field-select {
+  grid-column: 1 / -1;
+}
+
+.wish-badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--surface-raised);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* --- Admin-Feld (#11) -------------------------------------------------------- */
+
+.admin-form {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* --- Großes Sheet: Legende ausblenden ----------------------------------------
+   Keine zwei Flächen übereinander (design.md, „Material und Tiefe“).
+   survey.js setzt die Klasse am body beim Rastpunkt „groß“. */
+.sheet-is-large .legend,
+.sheet-is-large .leaflet-control-attribution {
+  visibility: hidden;
+}
+
+/* --- Ab 768px: Seitenleiste links ------------------------------------------- */
+
+@media (min-width: 768px) {
+  .sheet {
+    top: 0;
+    right: auto;
+    width: var(--sidebar-width);
+    height: auto;                 /* top + bottom bestimmen die Höhe */
+    padding-top: var(--space-4);
+    border-radius: 0;
+    transition: none;
+  }
+
+  .sheet-grip {
+    display: none;
+  }
+
+  /* Seitenleiste: nichts zu ziehen, Überschriften wieder markierbar. */
+  .view-head {
+    touch-action: auto;
+    -webkit-user-select: auto;
+    user-select: auto;
+  }
+
+  #map {
+    left: var(--sidebar-width);
+  }
+
+  /* Hinweiszeile mittig über der Karte, nicht über dem ganzen Fenster */
+  .map-hint {
+    left: calc(var(--sidebar-width) + (100vw - var(--sidebar-width)) / 2);
+  }
+}
+
+/* === 7. Medien-Abfragen ==================================================== */
+
+/* Weniger Bewegung: Antippen bleibt als Farbwechsel, ohne Skalierung.
+   Sheet springt ohne Übergang, Schrittwechsel blenden nur über. */
 @media (prefers-reduced-motion: reduce) {
   .leaflet-container .leaflet-bar a,
-  .leaflet-container .leaflet-bar a:active {
+  .leaflet-container .leaflet-bar a:active,
+  .button,
+  .button:active:not(:disabled),
+  .choice,
+  .choice:active {
     transform: none;
     transition: none;
+  }
+
+  .sheet {
+    transition: none;
+  }
+
+  .view--enter-next,
+  .view--enter-back {
+    animation: view-fade var(--dur-fade) ease;
   }
 }
 
 /* Mehr Kontrast: schwebende Flächen bekommen einen 1px-Rand in ink. */
 @media (prefers-contrast: more) {
+  .sheet,
   .glass,
   .leaflet-container .leaflet-bar a,
   .leaflet-container .leaflet-bar a:first-child,

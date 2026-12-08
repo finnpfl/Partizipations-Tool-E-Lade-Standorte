@@ -1,8 +1,10 @@
-/* Ladewunsch Sossenheim – Karte (Issue #9)
+/* Ladewunsch Sossenheim – Karte (Issue #9, Auswahl seit #10)
  *
  * Zeigt Stadtteilgrenze, 250-m-Raster und Ladesäulen auf der
- * Hintergrundkarte basemap.de Web Raster Grau (BKG). Zellen lassen sich antippen; die eigentliche Auswahl
- * (Wohn- und Wunschzellen) kommt in #10 und ersetzt nur handleCellSelect().
+ * Hintergrundkarte basemap.de Web Raster Grau (BKG). Ein Tipp auf eine Zelle
+ * geht an onCellSelected() in survey.js; die Karte selbst merkt sich nichts.
+ * Wie Zellen aussehen (Wohnort, Wunsch), liest sie aus state (state.js):
+ * renderMap() zeichnet nach jeder Änderung neu.
  *
  * Gestaltung nach docs/design.md. Farben stehen nur in style.css als
  * CSS-Variablen und werden hier mit token() ausgelesen.
@@ -19,11 +21,14 @@ const SELECT_MIN_ZOOM = 15;
 // Verschieben der Karte und kein Tipp (design.md, „Antippen“).
 const TAP_MOVE_TOLERANCE = 10;
 
-// So lange bleibt eine angetippte Zelle in #9 hervorgehoben (Millisekunden).
-const TAP_HIGHLIGHT_MS = 600;
-
 // Hat jemand im System „Bewegung reduzieren“ eingestellt?
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const ZOOM_HINT_TEXT = "Zum Auswählen heranzoomen oder Quadrat antippen.";
+
+// Die Karte darf so weit nach oben geschoben werden, dass auch die
+// südlichsten Zellen über dem Sheet erscheinen (Anteil der Nord-Süd-Ausdehnung).
+const SOUTH_EXTRA = 0.6;
 
 const DATA_URLS = {
   boundary: "/data/area_boundary.geojson",
@@ -79,10 +84,15 @@ const CELL_STYLES = {
   neutral: { color: token("--grid"), weight: 1.5, fillOpacity: 0, dashArray: null },
   station: { color: token("--grid"), weight: 1.5, fillColor: token("--station-fill"), fillOpacity: 1, dashArray: null },
   tapped:  { color: token("--accent"), weight: 2, fillColor: token("--accent-tint"), fillOpacity: 1, dashArray: "4 4" },
-  // Für #10 vorbereitet, in #9 noch ungenutzt:
-  home:    { color: token("--ink"), weight: 3, fillOpacity: 0, dashArray: null },
   wish:    { color: token("--surface-raised"), weight: 1, fillColor: token("--accent"), fillOpacity: 1, dashArray: null },
 };
+
+// Wohnzelle: eigene Ebene über dem Raster (design.md, „Kombinationen“).
+// Ist sie zugleich Wunsch, liegt unter dem 3px-Rand in ink ein 7px-Rand in
+// Weiß. Leaflet zeichnet Ränder mittig auf die Kante, also bleiben innen
+// 3,5px − 1,5px = 2px Weiß zwischen ink und der orangen Füllung sichtbar.
+const HOME_STYLE = { color: token("--ink"), weight: 3, fill: false, interactive: false, pane: "home" };
+const HOME_SEPARATOR_STYLE = { color: token("--surface-raised"), weight: 7, fill: false, interactive: false, pane: "home" };
 
 const BOUNDARY_STYLE = { color: token("--ink-muted"), weight: 2, fill: false };
 
@@ -112,18 +122,33 @@ L.control.zoom({
 // die Leaflet je nach Ausschnitt und Zoomstufe vom BKG-Server nachlädt.
 L.tileLayer(BASEMAP_URL, { maxZoom: BASEMAP_MAX_ZOOM }).addTo(map);
 
-// Eigene Ebene für die Ladesäulen-Punkte, damit sie immer über dem Raster liegen.
+// Eigene Ebenen („Panes“), von unten nach oben: Raster (overlayPane, 400),
+// Wohnzelle (420), Nummern der Wunschzellen (430), Ladesäulen-Punkte (450).
+// So bleibt ein Ladesäulen-Punkt auch auf einer Wunschzelle sichtbar.
+map.createPane("home").style.zIndex = 420;
+map.createPane("wishNumbers").style.zIndex = 430;
 map.createPane("stations").style.zIndex = 450;
 
 // === 5. Hinweiszeile =======================================================
 
 const hint = document.getElementById("zoom-hint");
+let mapFailed = false;   // nach einem Ladefehler bleibt die Fehlermeldung stehen
 
-function updateZoomHint() {
-  hint.hidden = map.getZoom() >= SELECT_MIN_ZOOM;
+// Vorrang hat ein Hinweis aus der Befragung (state.mapHint, z. B. „schon
+// 3 Orte“), sonst der Zoom-Hinweis unter SELECT_MIN_ZOOM.
+function renderMapHint() {
+  if (mapFailed) return;
+  if (state.mapHint) {
+    hint.textContent = state.mapHint;
+    hint.hidden = false;
+  } else {
+    hint.textContent = ZOOM_HINT_TEXT;
+    hint.hidden = map.getZoom() >= SELECT_MIN_ZOOM;
+  }
 }
 
 function showError(message) {
+  mapFailed = true;
   hint.textContent = message;
   hint.classList.add("map-hint--error");
   hint.setAttribute("role", "alert");
@@ -139,17 +164,77 @@ const cellLayers = new Map();
 // SVG-Element → Layer, um beim Antippen die Zelle unter dem Finger zu finden.
 const layerByElement = new Map();
 
+// Ebenen für Wohnring und Nummern; renderMap() füllt sie neu.
+const homeLayer = L.layerGroup().addTo(map);
+const wishNumberLayer = L.layerGroup().addTo(map);
+
 // style-Funktion: Leaflet ruft sie für jedes Feature auf und nimmt das
-// zurückgegebene Objekt als Aussehen. resetStyle() ruft sie erneut auf.
+// zurückgegebene Objekt als Aussehen. resetStyle() ruft sie erneut auf –
+// darum fragt sie den Zustand, nicht nur die Ladesäulen-Daten.
 function cellStyle(feature) {
+  if (wishIndex(feature.properties.cell_id) >= 0) return CELL_STYLES.wish;
   return feature.properties.hasStation ? CELL_STYLES.station : CELL_STYLES.neutral;
 }
 
+// Hat diese Zelle eine Ladesäule? (für die Wunschliste in survey.js)
+function cellHasStation(cellId) {
+  const layer = cellLayers.get(cellId);
+  return Boolean(layer && layer.feature.properties.hasStation);
+}
+
+// Zellen auf den Stand von state bringen. survey.js ruft das am Ende von
+// render() auf. Vor dem Laden der Daten (gridLayer noch null) nur der Hinweis.
+function renderMap() {
+  renderMapHint();
+  if (!gridLayer) return;
+
+  gridLayer.setStyle(cellStyle);
+
+  homeLayer.clearLayers();
+  const homeCell = cellLayers.get(state.homeCell);
+  if (homeCell) {
+    const outline = homeCell.getLatLngs();
+    if (wishIndex(state.homeCell) >= 0) {
+      L.polygon(outline, HOME_SEPARATOR_STYLE).addTo(homeLayer);
+    }
+    L.polygon(outline, HOME_STYLE).addTo(homeLayer);
+  }
+
+  // Nummern 1–3 in der Mitte der Wunschzellen. divIcon: ein Marker aus
+  // HTML statt aus einem Bild; der Text kommt aus der Position im Array.
+  wishNumberLayer.clearLayers();
+  state.wishes.forEach((wish, index) => {
+    const layer = cellLayers.get(wish.cellId);
+    if (!layer) return;
+    L.marker(layer.getBounds().getCenter(), {
+      pane: "wishNumbers",
+      interactive: false,
+      keyboard: false,
+      icon: L.divIcon({ className: "wish-number tabular", html: String(index + 1), iconSize: [24, 24] }),
+    }).addTo(wishNumberLayer);
+  });
+}
+
+// Zeigt latlng in der Mitte des freien Kartenteils über dem Sheet.
+// project() rechnet Koordinaten in Pixel der Zoomstufe um; wir legen die
+// Kartenmitte um die halbe Sheet-Höhe tiefer, dann steht latlng darüber.
+function showInVisibleArea(latlng, zoom) {
+  const shifted = map.project(latlng, zoom).add([0, sheetOverlap() / 2]);
+  map.setView(map.unproject(shifted, zoom), zoom, { animate: !reducedMotion });
+}
+
+// Beim Wechsel zu Schritt 1 oder 3: nah genug heranzoomen, dass ein Tipp
+// direkt auswählt (Mockup 02). Mittelpunkt bleibt der freie Kartenteil.
+function zoomForSelection() {
+  if (!gridLayer || map.getZoom() >= SELECT_MIN_ZOOM) return;
+  const size = map.getSize();
+  const center = map.containerPointToLatLng([size.x / 2, (size.y - sheetOverlap()) / 2]);
+  showInVisibleArea(center, SELECT_MIN_ZOOM);
+}
+
 // Wird bei einem echten Tipp ab SELECT_MIN_ZOOM aufgerufen.
-// #9: nur kurz hervorheben. #10 ersetzt diese Funktion durch die Auswahl.
-function handleCellSelect(cellId, layer) {
-  layer.setStyle(CELL_STYLES.tapped);
-  window.setTimeout(() => gridLayer.resetStyle(layer), TAP_HIGHLIGHT_MS);
+function handleCellSelect(cellId) {
+  onCellSelected(cellId);   // survey.js entscheidet, was der Tipp bedeutet
 }
 
 // Ablauf eines Tipps (design.md, „Antippen“):
@@ -176,7 +261,10 @@ function onPointerDown(event) {
   const layer = layerByElement.get(event.target);
   if (!layer) return;              // nicht auf einer Zelle (z. B. Ladesäule)
   tap = { layer, x: event.clientX, y: event.clientY };
-  layer.setStyle(CELL_STYLES.tapped);
+  // „Angetippt“ nur, wenn der Tipp etwas bewirkt: auswählen oder heranzoomen.
+  if (canSelectCells() || map.getZoom() < SELECT_MIN_ZOOM) {
+    layer.setStyle(CELL_STYLES.tapped);
+  }
 }
 
 function onPointerMove(event) {
@@ -190,11 +278,11 @@ function onPointerUp(event) {
   if (!tap) return;
   const { layer } = tap;
   tap = null;
+  gridLayer.resetStyle(layer);
   if (map.getZoom() < SELECT_MIN_ZOOM) {
-    gridLayer.resetStyle(layer);
-    map.setView(layer.getBounds().getCenter(), SELECT_MIN_ZOOM, { animate: !reducedMotion });
+    showInVisibleArea(layer.getBounds().getCenter(), SELECT_MIN_ZOOM);
   } else {
-    handleCellSelect(layer.feature.properties.cell_id, layer);
+    handleCellSelect(layer.feature.properties.cell_id);
   }
 }
 
@@ -298,9 +386,18 @@ async function init() {
   }).addTo(map);
 
   const bounds = boundaryLayer.getBounds();
-  map.setMaxBounds(bounds.pad(0.1));          // 10 % Rand um Sossenheim
-  map.setMinZoom(map.getBoundsZoom(bounds));  // weiter heraus geht nicht
-  map.fitBounds(bounds);
+  // 10 % Rand um Sossenheim, nach Süden mehr: Das Sheet verdeckt unten
+  // einen Teil der Karte, auch die südlichsten Zellen müssen darüber passen.
+  const padded = bounds.pad(0.1);
+  const southExtra = (bounds.getNorth() - bounds.getSouth()) * SOUTH_EXTRA;
+  map.setMaxBounds(L.latLngBounds(
+    [padded.getSouth() - southExtra, padded.getWest()],
+    padded.getNorthEast(),
+  ));
+  // Ganz Sossenheim im freien Teil über dem Sheet; weiter heraus geht nicht.
+  const sheetPadding = L.point(0, sheetOverlap());
+  map.setMinZoom(map.getBoundsZoom(bounds, false, sheetPadding));
+  map.fitBounds(bounds, { paddingBottomRight: sheetPadding });
 
   // Welche Zellen haben eine Ladesäule? (cell_id steht in stations.geojson)
   const stationCells = new Set(stations.features.map((f) => f.properties.cell_id));
@@ -329,8 +426,8 @@ async function init() {
 
   new Legend().addTo(map);
   enableCellTaps();
-  map.on("zoomend", updateZoomHint);
-  updateZoomHint();
+  map.on("zoomend", renderMapHint);
+  renderMap();   // falls schon vor dem Laden etwas gewählt wurde
 }
 
 init().catch((error) => {
