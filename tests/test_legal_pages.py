@@ -4,6 +4,7 @@ Wie in test_frontend.py prüft pytest nur, was der Server ausliefert –
 das JavaScript läuft hier nicht.
 """
 
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -54,6 +55,29 @@ def test_legal_page_has_no_warnings_and_no_cdn(client, route):
     assert "⚠" not in html
     for cdn in CDN_NAMES:
         assert cdn not in html
+
+
+class VisibleText(HTMLParser):
+    """Sammelt den sichtbaren Text einer Seite.
+
+    handle_data bekommt nur Text zwischen Tags – Kommentare (<!-- … -->)
+    gehen an handle_comment und zählen hier nicht mit.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.text = ""
+
+    def handle_data(self, data):
+        self.text += data
+
+
+@pytest.mark.parametrize("route", LEGAL_PAGES)
+def test_legal_page_has_no_brackets(client, route):
+    # Platzhalter wie [Datum] sind vor dem Go-live ersetzt.
+    parser = VisibleText()
+    parser.feed(client.get(route).get_data(as_text=True))
+    assert "[" not in parser.text
 
 
 def test_privacy_page_says_hash_is_not_reversible(client):
