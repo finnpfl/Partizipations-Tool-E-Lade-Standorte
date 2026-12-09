@@ -173,6 +173,12 @@ body {
   align-items: flex-end;
 }
 
+/* Unten links stehen Legende und Quellen übereinander; jedes Element nur so
+   breit wie sein Inhalt (sonst würde die Legende auf Quellenbreite gezogen). */
+.leaflet-left {
+  align-items: flex-start;
+}
+
 .leaflet-control-container .leaflet-control {
   margin: 0;
   float: none;
@@ -259,11 +265,12 @@ body {
   }
 }
 
-/* --- Quellenangaben unten rechts ------------------------------------------- */
+/* --- Quellenangaben unten links, unter der Legende -------------------------- */
 
 .leaflet-container .leaflet-control-attribution {
-  /* Rest der Breite neben der Legende (13rem) */
-  max-width: min(20rem, calc(100vw - 2 * var(--space-3) - 13rem - var(--space-2)));
+  /* Am Handy die volle Breite zwischen den Kartenrändern, damit die Kurzform
+     in zwei Zeilen passt; ab 768px höchstens 20rem (siehe Medien-Abfrage). */
+  max-width: calc(100vw - var(--map-inset-left) - var(--map-inset-right));
   box-sizing: border-box;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
@@ -279,10 +286,17 @@ body {
 }
 
 /* Datenschutz · Impressum · Quellen (#12): eigene Zeile über den Quellen,
-   halbfett, damit die Links von der Karte aus gut zu finden sind. */
+   im Stil „caption“ wie der Rest. Zeilenhöhe 1,5rem (24px): WCAG 2.2 fordert
+   Antippflächen von mindestens 24 × 24px. */
 .attr-legal {
   display: block;
-  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+/* inline-block: Ein Link im Fließtext ist nur so hoch wie die Schrift (ca.
+   16px). Als inline-block nimmt er die volle Zeilenhöhe von 24px ein. */
+.attr-legal a {
+  display: inline-block;
 }
 
 /* Am Handy die Kurzform, ab 768px die lange Fassung (Text in map.js). */
@@ -293,13 +307,18 @@ body {
 @media (min-width: 768px) {
   .attr-short { display: none; }
   .attr-long  { display: inline; }
+
+  /* Neben der Seitenleiste ist Platz; die lange Fassung bricht dann um. */
+  .leaflet-container .leaflet-control-attribution {
+    max-width: 20rem;
+  }
 }
 
 /* --- Legende unten links --------------------------------------------------- */
 
 .legend {
-  /* feste Breite in rem: wächst mit der Schriftgröße, die Quellen rechts
-     daneben bekommen den Rest (siehe .leaflet-control-attribution) */
+  /* feste Breite in rem: wächst mit der Schriftgröße. Die Quellen stehen
+     darunter (siehe .leaflet-control-attribution). */
   box-sizing: border-box;
   width: 13rem;
   margin: 0;

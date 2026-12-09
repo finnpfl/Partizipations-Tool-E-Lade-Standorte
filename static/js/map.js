@@ -44,10 +44,11 @@ const BASEMAP_URL =
   "https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_grau/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png";
 const BASEMAP_MAX_ZOOM = 19;
 
-// Quellenangabe unten rechts, als ein gemeinsamer Text: Am Handy steht die
-// Kurzform, ab 768px die lange Fassung (Umschalten per CSS, .attr-short /
-// .attr-long). Darüber eine eigene Zeile mit den Links zu Datenschutz,
-// Impressum und den vollständigen Quellen (#12) – auf jeder Bildschirmbreite.
+// Quellenangabe unten links unter der Legende, als ein gemeinsamer Text:
+// Am Handy steht die Kurzform, ab 768px die lange Fassung (Umschalten per
+// CSS, .attr-short / .attr-long). Darüber eine eigene Zeile mit den Links zu
+// Datenschutz, Impressum und den vollständigen Quellen (#12). Am Handy
+// ergibt das zwei Zeilen.
 const LINKS = {
   leaflet: "https://leafletjs.com",
   basemap: "https://basemap.de",
@@ -60,17 +61,18 @@ const ATTRIBUTION_HTML =
     `<a href="/impressum">Impressum</a> · ` +
     `<a href="/quellen">Quellen</a>` +
   `</span>` +
-  `<a class="attr-leaflet" href="${LINKS.leaflet}">Leaflet</a> · ` +
   `<span class="attr-short">` +
     `<a href="${LINKS.basemap}">© GeoBasis-DE/BKG</a> · ` +
     `<a href="${LINKS.dlde}">Stadt Frankfurt</a> · ` +
-    `<a href="${LINKS.ccby}">BNetzA</a>` +
+    `<a href="${LINKS.ccby}">BNetzA</a> · ` +
   `</span>` +
   `<span class="attr-long">` +
     `<a href="${LINKS.basemap}">© GeoBasis-DE / BKG (2026)</a> <a href="${LINKS.ccby}">CC BY 4.0</a> · ` +
     `Stadtteilgrenze/Raster: Stadt Frankfurt am Main, <a href="${LINKS.dlde}">DL-DE BY 2.0</a> · ` +
-    `Ladesäulen: Bundesnetzagentur, <a href="${LINKS.ccby}">CC BY 4.0</a>` +
-  `</span>`;
+    `Ladesäulen: Bundesnetzagentur, <a href="${LINKS.ccby}">CC BY 4.0</a> · ` +
+  `</span>` +
+  // Leaflet steht in beiden Fassungen am Ende.
+  `<a class="attr-leaflet" href="${LINKS.leaflet}">Leaflet</a>`;
 
 // === 2. Farben aus den CSS-Variablen =======================================
 
@@ -115,6 +117,10 @@ const map = L.map("map", {
 // Leaflet würde die Angaben der einzelnen Layer mit „,“ und „|“ verbinden
 // und ein Flaggen-Symbol voranstellen. Wir schreiben den Text selbst.
 map.attributionControl.setPrefix(false);
+// Unten links statt rechts: Leaflet stapelt alle Elemente einer Ecke
+// übereinander. Die Legende kommt später dazu und landet darüber. So haben
+// die Quellen am Handy die volle Breite statt nur den Rest neben der Legende.
+map.attributionControl.setPosition("bottomleft");
 map.attributionControl.addAttribution(ATTRIBUTION_HTML);
 
 L.control.zoom({

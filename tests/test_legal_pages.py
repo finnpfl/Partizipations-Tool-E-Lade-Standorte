@@ -84,3 +84,20 @@ def test_index_has_hint_before_sending(index_html):
 
 def test_index_has_comment_help_text(index_html):
     assert "Bitte keine Namen oder Adressen eintragen." in index_html
+
+
+def test_map_attribution_short_form_order():
+    # Am Handy zwei Zeilen: „Datenschutz · Impressum · Quellen“ und darunter
+    # „© GeoBasis-DE/BKG · Stadt Frankfurt · BNetzA · Leaflet“.
+    js = (STATIC_DIR / "js" / "map.js").read_text(encoding="utf-8")
+    legal = js[js.index('class="attr-legal"'):js.index('class="attr-short"')]
+    # Was das Handy zeigt: die Kurzform und alles nach der langen Fassung
+    # (dort steht „Leaflet“, das für beide Fassungen gilt).
+    start_long = js.index('class="attr-long"')
+    end_long = js.index("</span>", start_long)
+    end_text = js.index("`;", end_long)
+    short = js[js.index('class="attr-short"'):start_long] + js[end_long:end_text]
+    positions = [legal.index(word) for word in ("Datenschutz", "Impressum", "Quellen")]
+    assert positions == sorted(positions)
+    positions = [short.index(word) for word in ("GeoBasis-DE/BKG", "Stadt Frankfurt", "BNetzA", "Leaflet")]
+    assert positions == sorted(positions)
