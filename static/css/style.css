@@ -902,11 +902,13 @@ body {
 
 .page-content {
   padding-bottom: var(--space-8);
+  /* Lange Wörter, URLs und die Zellen-ID brechen am Handy um, statt über
+     den Rand zu ragen. Gilt für alles in der Spalte (wird vererbt). */
+  overflow-wrap: anywhere;
 }
 
 .page a {
   color: var(--brand);
-  overflow-wrap: anywhere;       /* lange URLs brechen am Handy um */
 }
 
 /* Überschriften wie die Textstile „display“ und „title“ */
@@ -938,7 +940,6 @@ body {
 
 .page code {
   font-size: 0.875rem;
-  overflow-wrap: anywhere;       /* die lange Zellen-ID bricht am Handy um */
 }
 
 /* === 8. Medien-Abfragen ==================================================== */

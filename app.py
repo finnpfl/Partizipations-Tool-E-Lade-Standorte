@@ -190,6 +190,7 @@ def privacy():
 
 @app.get("/impressum")
 def imprint():
+    """Impressum mit Anschrift und Hinweis auf das Hochschulprojekt."""
     return app.send_static_file("impressum.html")
 
 

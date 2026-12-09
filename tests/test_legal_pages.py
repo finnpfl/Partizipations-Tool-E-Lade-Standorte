@@ -152,3 +152,10 @@ def test_map_attribution_short_form_order():
     assert positions == sorted(positions)
     positions = [short.index(word) for word in ("GeoBasis-DE/BKG", "Stadt Frankfurt", "BNetzA", "Leaflet")]
     assert positions == sorted(positions)
+
+
+@pytest.mark.parametrize("text", ["Datensatz im Geodatenkatalog Frankfurt", "Repository auf GitHub"])
+def test_sources_page_link_texts(client, text):
+    # Sprechende Linktexte statt langer URLs (lesbar, auch für Screenreader).
+    html = client.get("/quellen").get_data(as_text=True)
+    assert f">{text}</a>" in html
