@@ -60,8 +60,8 @@ const TEXT_GENERIC = "Das hat nicht geklappt. Bitte versuchen Sie es später ern
 const API_URL = "/api/responses";
 const ADMIN_HEADER = "X-Admin-Key";   // wie ADMIN_HEADER in app.py
 
-// Ab dieser Breite ist das Sheet eine feste Seitenleiste (wie in style.css).
-const sidebarQuery = window.matchMedia("(min-width: 768px)");
+// Ab dieser Breite ist das Sheet eine feste Seitenleiste (WIDE_QUERY in state.js).
+const sidebarQuery = window.matchMedia(WIDE_QUERY);
 
 // === 2. Elemente der Seite =================================================
 

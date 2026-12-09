@@ -15,6 +15,11 @@
 const MAX_WISHES = 3;
 const MAX_COMMENT_LENGTH = 280;
 
+// Breakpoint „wide“ aus docs/design.md: ab dieser Breite wird das Sheet zur
+// Seitenleiste und die Legende ist immer offen. In style.css steht derselbe
+// Wert in den @media-Abfragen (CSS-Variablen funktionieren dort nicht).
+const WIDE_QUERY = "(min-width: 768px)";
+
 const state = {
   // Welche Ansicht ist sichtbar?
   // "start" | "home" | "car" | "wishes" | "thanks" | "done-before"
@@ -33,6 +38,7 @@ const state = {
   sending: false,         // läuft gerade eine Anfrage an den Server?
   sendError: null,        // Fehlertext unter dem Haupt-Button oder null
   mapHint: null,          // Hinweis oben auf der Karte oder null
+  legendOpen: false,      // Legende am Handy aufgeklappt? (#28; ab 768px immer offen)
 
   // --- Admin-Weg (#11) ---
   adminFormOpen: false,   // Feld „Admin-Schlüssel“ sichtbar?

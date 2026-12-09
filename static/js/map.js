@@ -197,6 +197,7 @@ function cellHasStation(cellId) {
 // render() auf. Vor dem Laden der Daten (gridLayer noch null) nur der Hinweis.
 function renderMap() {
   renderMapHint();
+  renderLegend();
   if (!gridLayer) return;
 
   gridLayer.setStyle(cellStyle);
@@ -356,10 +357,20 @@ const LEGEND_ITEMS = [
   { modifier: "wish", text: "Wunschort", number: "1" },
 ];
 
+// Am Handy ist die Legende eingeklappt; sichtbar ist nur der Knopf „Legende“
+// (#28). Ab 768px blendet style.css den Knopf aus und zeigt die Liste immer.
+// Ob sie offen ist, steht in state.legendOpen – renderLegend() überträgt das
+// auf die Seite.
+let legendBox = null;
+let legendToggle = null;
+
 const Legend = L.Control.extend({
   options: { position: "bottomleft" },
   onAdd() {
-    const list = L.DomUtil.create("ul", "legend glass text-label");
+    const box = L.DomUtil.create("div", "legend glass text-label");
+
+    const list = L.DomUtil.create("ul", "legend-list", box);
+    list.id = "legend-list";
     list.setAttribute("aria-label", "Legende");
     for (const item of LEGEND_ITEMS) {
       const row = L.DomUtil.create("li", "", list);
@@ -369,11 +380,36 @@ const Legend = L.Control.extend({
       if (item.number) cell.textContent = item.number;
       row.append(item.text);
     }
+
+    // Der Knopf steht unter der Liste: Die Liste klappt nach oben auf, der
+    // Knopf bleibt an seiner Stelle und klappt sie beim zweiten Tippen zu.
+    const toggle = L.DomUtil.create("button", "legend-toggle link link--small", box);
+    toggle.type = "button";
+    toggle.textContent = "Legende";
+    // aria-controls: welches Element der Knopf steuert. aria-expanded: ob es
+    // gerade offen ist – ein Screenreader sagt dann „eingeklappt“ oder
+    // „ausgeklappt“. Schon hier setzen, damit es ab dem Laden stimmt.
+    toggle.setAttribute("aria-controls", "legend-list");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", () => {
+      state.legendOpen = !state.legendOpen;
+      render();
+    });
+
     // Tipps auf die Legende sollen nicht die Karte darunter treffen.
-    L.DomEvent.disableClickPropagation(list);
-    return list;
+    L.DomEvent.disableClickPropagation(box);
+    legendBox = box;
+    legendToggle = toggle;
+    return box;
   },
 });
+
+// Zustand → Seite: Klasse für das CSS, Attribut für Screenreader.
+function renderLegend() {
+  if (!legendBox) return;   // Legende kommt erst nach dem Laden der Daten
+  legendBox.classList.toggle("legend--open", state.legendOpen);
+  legendToggle.setAttribute("aria-expanded", String(state.legendOpen));
+}
 
 // === 9. Daten laden und zusammensetzen =====================================
 

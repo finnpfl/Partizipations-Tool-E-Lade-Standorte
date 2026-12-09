@@ -316,19 +316,62 @@ body {
 
 /* --- Legende unten links --------------------------------------------------- */
 
+/* Am Handy eingeklappt (#28): Sichtbar ist nur der Knopf „Legende“. Die
+   Klasse legend--open setzt renderLegend() in map.js aus state.legendOpen.
+   Kein hidden-Attribut an der Liste: [hidden] gilt mit !important und würde
+   sie auch ab 768px verstecken. */
 .legend {
-  /* feste Breite in rem: wächst mit der Schriftgröße. Die Quellen stehen
-     darunter (siehe .leaflet-control-attribution). */
   box-sizing: border-box;
-  width: 13rem;
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  list-style: none;
   color: var(--ink);
 }
 
-.legend li {
+/* Offen: feste Breite in rem, wächst mit der Schriftgröße. Die Quellen
+   stehen darunter (siehe .leaflet-control-attribution). */
+.legend--open {
+  width: 13rem;
+}
+
+.legend-list {
+  display: none;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  list-style: none;
+}
+
+.legend--open .legend-list {
+  display: block;
+}
+
+/* Knopf unter der Liste; Antippfläche mindestens 44 × 44px. */
+.legend-toggle {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+
+/* Ab 768px (Breakpoint „wide“): Liste immer offen, Knopf weg. display: none
+   nimmt ihn auch Screenreadern weg – dort gibt es nichts zu klappen. */
+@media (min-width: 768px) {
+  .legend {
+    width: 13rem;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .legend-list {
+    display: block;
+    padding: 0;
+  }
+
+  /* Zwei Klassen statt einer: .link (weiter unten) setzt display ebenfalls
+     und würde bei gleicher Spezifität gewinnen. */
+  .legend .legend-toggle {
+    display: none;
+  }
+}
+
+.legend-list li {
   display: flex;
   white-space: nowrap;
   align-items: center;
