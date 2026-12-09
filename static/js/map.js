@@ -46,8 +46,8 @@ const BASEMAP_MAX_ZOOM = 19;
 
 // Quellenangabe unten rechts, als ein gemeinsamer Text: Am Handy steht die
 // Kurzform, ab 768px die lange Fassung (Umschalten per CSS, .attr-short /
-// .attr-long). Die vollständigen Angaben stehen später auf der Seite
-// Impressum/Quellen (#12).
+// .attr-long). Darüber eine eigene Zeile mit den Links zu Datenschutz,
+// Impressum und den vollständigen Quellen (#12) – auf jeder Bildschirmbreite.
 const LINKS = {
   leaflet: "https://leafletjs.com",
   basemap: "https://basemap.de",
@@ -55,6 +55,11 @@ const LINKS = {
   ccby: "https://creativecommons.org/licenses/by/4.0/deed.de",
 };
 const ATTRIBUTION_HTML =
+  `<span class="attr-legal">` +
+    `<a href="/datenschutz">Datenschutz</a> · ` +
+    `<a href="/impressum">Impressum</a> · ` +
+    `<a href="/quellen">Quellen</a>` +
+  `</span>` +
   `<a class="attr-leaflet" href="${LINKS.leaflet}">Leaflet</a> · ` +
   `<span class="attr-short">` +
     `<a href="${LINKS.basemap}">© GeoBasis-DE/BKG</a> · ` +

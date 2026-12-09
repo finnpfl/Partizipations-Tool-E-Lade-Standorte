@@ -51,6 +51,11 @@
           <p>Zeigen Sie der Stadt, wo Ihnen eine Ladesäule fehlt! Ihre Antwort geht an das Amt für Straßenbau und Erschließung und fließt in die Planung ein. Ob und wo eine Säule gebaut wird, entscheidet die Stadt.</p>
           <p>Wer kein E-Auto hat oder keins plant, ist genauso gefragt.</p>
           <p class="note">3 Schritte, keine Anmeldung. Wir speichern nur das 250-m-Quadrat, keine Adresse.</p>
+          <!-- Datenschutz, Impressum, Quellen (#12). Auf der Karte stehen
+               dieselben Links zusätzlich in der Quellenangabe unten rechts. -->
+          <nav class="legal-links text-caption" aria-label="Rechtliches">
+            <a href="/datenschutz">Datenschutz</a> · <a href="/impressum">Impressum</a> · <a href="/quellen">Quellen</a>
+          </nav>
         </div>
       </section>
 
@@ -120,7 +125,7 @@
             <textarea id="comment" name="comment" class="field-input field-textarea" rows="3"
                       aria-describedby="comment-count comment-hint"></textarea>
             <p id="comment-count" class="text-caption tabular field-count">Noch 280 von 280 Zeichen</p>
-            <p id="comment-hint" class="text-caption">Bitte keine persönlichen Angaben wie Namen oder Adressen. Ihr Kommentar wird nicht veröffentlicht.</p>
+            <p id="comment-hint" class="text-caption">Bitte keine Namen oder Adressen eintragen. Ihr Kommentar wird nicht veröffentlicht.</p>
           </div>
         </div>
       </section>
@@ -135,6 +140,11 @@
           <p id="thanks-lock">Aus diesem Browser ist keine zweite Antwort möglich.</p>
           <!-- Nur im Admin-Modus sichtbar -->
           <button type="button" id="admin-again" class="link" data-action="admin-again" hidden>Weitere Testantwort</button>
+          <!-- Datenschutz, Impressum, Quellen (#12). Auf der Karte stehen
+               dieselben Links zusätzlich in der Quellenangabe unten rechts. -->
+          <nav class="legal-links text-caption" aria-label="Rechtliches">
+            <a href="/datenschutz">Datenschutz</a> · <a href="/impressum">Impressum</a> · <a href="/quellen">Quellen</a>
+          </nav>
         </div>
       </section>
 
@@ -161,6 +171,10 @@
         <button type="submit" class="link">Testmodus starten</button>
       </form>
       <p id="admin-badge" class="note note--admin" hidden>Admin-Modus: Antworten werden als Test markiert.</p>
+
+      <!-- Datenschutz-Kurzhinweis vor dem Senden (#12): survey.js zeigt
+           ihn nur in Schritt 3. -->
+      <p id="send-hint" class="text-caption" hidden>Wir speichern nur Rasterzellen, keine Adresse und keine IP. Mehr in der <a href="/datenschutz">Datenschutzerklärung</a>.</p>
 
       <button type="button" id="primary-button" class="button" data-action="primary">Befragung starten</button>
       <!-- Status: was noch fehlt bzw. Hinweis vor dem Senden -->

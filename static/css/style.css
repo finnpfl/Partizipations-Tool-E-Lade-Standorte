@@ -278,6 +278,13 @@ body {
   color: var(--brand);
 }
 
+/* Datenschutz · Impressum · Quellen (#12): eigene Zeile über den Quellen,
+   halbfett, damit die Links von der Karte aus gut zu finden sind. */
+.attr-legal {
+  display: block;
+  font-weight: 600;
+}
+
 /* Am Handy die Kurzform, ab 768px die lange Fassung (Text in map.js). */
 .attr-long {
   display: none;
@@ -820,7 +827,102 @@ body {
   }
 }
 
-/* === 7. Medien-Abfragen ==================================================== */
+/* Linkzeile Datenschutz · Impressum · Quellen in Start- und Danke-Ansicht (#12).
+   Die Links sind 44px hoch (touch-min), damit man sie gut antippen kann. */
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* Datenschutz-Kurzhinweis über „Antwort senden“ */
+#send-hint a {
+  color: var(--brand);
+}
+
+@media (hover: hover) {
+  .legal-links a:hover,
+  #send-hint a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* === 7. Textseiten: Datenschutz, Impressum, Quellen (#12) ================== */
+
+/* Eine Textspalte auf surface, die ganz normal scrollt (keine Karte). */
+.page {
+  height: auto;
+  min-height: 100%;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+}
+
+.page-nav,
+.page-content {
+  max-width: 40rem;              /* ca. 70 Zeichen je Zeile: gut lesbar */
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.page-nav {
+  padding-top: var(--space-2);
+}
+
+.page-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font-weight: 600;
+}
+
+.page-content {
+  padding-bottom: var(--space-8);
+}
+
+.page a {
+  color: var(--brand);
+  overflow-wrap: anywhere;       /* lange URLs brechen am Handy um */
+}
+
+/* Überschriften wie die Textstile „display“ und „title“ */
+.page h1 {
+  margin: var(--space-4) 0 var(--space-6);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page h2 {
+  margin: var(--space-8) 0 var(--space-2);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.page p,
+.page ul,
+.page ol {
+  margin: 0 0 var(--space-3);
+}
+
+.page li + li {
+  margin-top: var(--space-1);
+}
+
+.page code {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;       /* die lange Zellen-ID bricht am Handy um */
+}
+
+/* === 8. Medien-Abfragen ==================================================== */
 
 /* Weniger Bewegung: Antippen bleibt als Farbwechsel, ohne Skalierung.
    Sheet springt ohne Übergang, Schrittwechsel blenden nur über. */

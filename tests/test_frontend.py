@@ -241,7 +241,7 @@ def test_site_type_has_no_preselection(page):
 @pytest.mark.parametrize("text", [
     "250-m-Quadrat",                          # Datenschutz in Schritt 1
     "keine Adresse",
-    "Bitte keine persönlichen Angaben",       # Kommentar
+    "Bitte keine Namen oder Adressen",        # Kommentar
     "280",                                    # Zeichengrenze
     "Pro Browser nehmen wir eine Antwort an", # Begründung der Sperre (#11)
     "Aus diesem Browser ist keine zweite Antwort möglich.",
