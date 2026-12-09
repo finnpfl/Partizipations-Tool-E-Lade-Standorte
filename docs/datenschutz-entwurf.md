@@ -144,7 +144,7 @@ Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: Finn Pfleging, Anschrift 
 # Quellen und Lizenzen
 
 - **Hintergrundkarte:** basemap.de Web Raster Grau © GeoBasis-DE / BKG (2026), Lizenz CC BY 4.0
-- **Stadtteilgrenze Sossenheim:** © Stadt Frankfurt am Main, Datenlizenz Deutschland – Namensnennung – Version 2.0 (DL-DE BY 2.0), \<LINK EINSETZEN\>
+- **Stadtteilgrenze Sossenheim:** © Stadt Frankfurt am Main, Datenlizenz Deutschland – Namensnennung – Version 2.0 (DL-DE BY 2.0), https://geodatenkatalog.frankfurt.de/geonetwork/srv/api/records/0b9fba41-e091-4411-8ebc-513f9b7f560d
 - **Ladesäulen:** Ladesäulenregister der Bundesnetzagentur, Stand 12.11.2026, Lizenz CC BY 4.0. Ausschnitt auf Sossenheim und aufbereitet (nur Ladesäulen „In Betrieb“, einer Rasterzelle zugeordnet).
 - **Rasterzellen:** eigene Berechnung nach dem INSPIRE-Gitter (EPSG:3035, 250 m)
 - **Kartenbibliothek:** Leaflet 1.9.4 © Volodymyr Agafonkin, BSD-2-Clause-Lizenz

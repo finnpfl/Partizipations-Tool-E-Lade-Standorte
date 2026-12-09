@@ -73,11 +73,38 @@ class VisibleText(HTMLParser):
 
 
 @pytest.mark.parametrize("route", LEGAL_PAGES)
-def test_legal_page_has_no_brackets(client, route):
-    # Platzhalter wie [Datum] sind vor dem Go-live ersetzt.
+def test_legal_page_has_no_placeholders(client, route):
+    # Platzhalter wie [Datum] oder <LINK EINSETZEN> sind vor dem Go-live ersetzt.
+    html = client.get(route).get_data(as_text=True)
     parser = VisibleText()
-    parser.feed(client.get(route).get_data(as_text=True))
+    parser.feed(html)
     assert "[" not in parser.text
+    assert "EINSETZEN" not in parser.text
+    # HTMLParser macht aus "&lt;" schon "<" – darum beides prüfen: das
+    # Zeichen im sichtbaren Text und die Schreibweise im rohen HTML.
+    assert "<" not in parser.text
+    assert "&lt;" not in html
+
+
+# Links auf der Quellenseite: Datensatz der Stadt und die Lizenztexte.
+SOURCE_LINKS = [
+    "https://geodatenkatalog.frankfurt.de/geonetwork/srv/api/records/0b9fba41-e091-4411-8ebc-513f9b7f560d",
+    "https://creativecommons.org/licenses/by/4.0/deed.de",
+    "https://www.govdata.de/dl-de/by-2-0",
+    "https://github.com/Leaflet/Leaflet/blob/main/LICENSE",
+]
+
+
+@pytest.mark.parametrize("url", SOURCE_LINKS)
+def test_sources_page_links(client, url):
+    html = client.get("/quellen").get_data(as_text=True)
+    assert f'href="{url}"' in html
+
+
+def test_sources_page_links_cc_by_twice(client):
+    # CC BY 4.0 gilt für basemap.de und für die Bundesnetzagentur.
+    html = client.get("/quellen").get_data(as_text=True)
+    assert html.count('href="https://creativecommons.org/licenses/by/4.0/deed.de"') == 2
 
 
 def test_privacy_page_says_hash_is_not_reversible(client):
