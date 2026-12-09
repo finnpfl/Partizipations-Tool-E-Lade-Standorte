@@ -173,6 +173,12 @@ body {
   align-items: flex-end;
 }
 
+/* Unten links stehen Legende und Quellen übereinander; jedes Element nur so
+   breit wie sein Inhalt (sonst würde die Legende auf Quellenbreite gezogen). */
+.leaflet-left {
+  align-items: flex-start;
+}
+
 .leaflet-control-container .leaflet-control {
   margin: 0;
   float: none;
@@ -259,11 +265,12 @@ body {
   }
 }
 
-/* --- Quellenangaben unten rechts ------------------------------------------- */
+/* --- Quellenangaben unten links, unter der Legende -------------------------- */
 
 .leaflet-container .leaflet-control-attribution {
-  /* Rest der Breite neben der Legende (13rem) */
-  max-width: min(20rem, calc(100vw - 2 * var(--space-3) - 13rem - var(--space-2)));
+  /* Am Handy die volle Breite zwischen den Kartenrändern, damit die Kurzform
+     in zwei Zeilen passt; ab 768px höchstens 20rem (siehe Medien-Abfrage). */
+  max-width: calc(100vw - var(--map-inset-left) - var(--map-inset-right));
   box-sizing: border-box;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
@@ -278,6 +285,20 @@ body {
   color: var(--brand);
 }
 
+/* Datenschutz · Impressum · Quellen (#12): eigene Zeile über den Quellen,
+   im Stil „caption“ wie der Rest. Zeilenhöhe 1,5rem (24px): WCAG 2.2 fordert
+   Antippflächen von mindestens 24 × 24px. */
+.attr-legal {
+  display: block;
+  line-height: 1.5rem;
+}
+
+/* inline-block: Ein Link im Fließtext ist nur so hoch wie die Schrift (ca.
+   16px). Als inline-block nimmt er die volle Zeilenhöhe von 24px ein. */
+.attr-legal a {
+  display: inline-block;
+}
+
 /* Am Handy die Kurzform, ab 768px die lange Fassung (Text in map.js). */
 .attr-long {
   display: none;
@@ -286,13 +307,18 @@ body {
 @media (min-width: 768px) {
   .attr-short { display: none; }
   .attr-long  { display: inline; }
+
+  /* Neben der Seitenleiste ist Platz; die lange Fassung bricht dann um. */
+  .leaflet-container .leaflet-control-attribution {
+    max-width: 20rem;
+  }
 }
 
 /* --- Legende unten links --------------------------------------------------- */
 
 .legend {
-  /* feste Breite in rem: wächst mit der Schriftgröße, die Quellen rechts
-     daneben bekommen den Rest (siehe .leaflet-control-attribution) */
+  /* feste Breite in rem: wächst mit der Schriftgröße. Die Quellen stehen
+     darunter (siehe .leaflet-control-attribution). */
   box-sizing: border-box;
   width: 13rem;
   margin: 0;
@@ -820,7 +846,103 @@ body {
   }
 }
 
-/* === 7. Medien-Abfragen ==================================================== */
+/* Linkzeile Datenschutz · Impressum · Quellen in Start- und Danke-Ansicht (#12).
+   Die Links sind 44px hoch (touch-min), damit man sie gut antippen kann. */
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* Datenschutz-Kurzhinweis über „Antwort senden“ */
+#send-hint a {
+  color: var(--brand);
+}
+
+@media (hover: hover) {
+  .legal-links a:hover,
+  #send-hint a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* === 7. Textseiten: Datenschutz, Impressum, Quellen (#12) ================== */
+
+/* Eine Textspalte auf surface, die ganz normal scrollt (keine Karte). */
+.page {
+  height: auto;
+  min-height: 100%;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+}
+
+.page-nav,
+.page-content {
+  max-width: 40rem;              /* ca. 70 Zeichen je Zeile: gut lesbar */
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.page-nav {
+  padding-top: var(--space-2);
+}
+
+.page-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font-weight: 600;
+}
+
+.page-content {
+  padding-bottom: var(--space-8);
+  /* Lange Wörter, URLs und die Zellen-ID brechen am Handy um, statt über
+     den Rand zu ragen. Gilt für alles in der Spalte (wird vererbt). */
+  overflow-wrap: anywhere;
+}
+
+.page a {
+  color: var(--brand);
+}
+
+/* Überschriften wie die Textstile „display“ und „title“ */
+.page h1 {
+  margin: var(--space-4) 0 var(--space-6);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page h2 {
+  margin: var(--space-8) 0 var(--space-2);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.page p,
+.page ul,
+.page ol {
+  margin: 0 0 var(--space-3);
+}
+
+.page li + li {
+  margin-top: var(--space-1);
+}
+
+.page code {
+  font-size: 0.875rem;
+}
+
+/* === 8. Medien-Abfragen ==================================================== */
 
 /* Weniger Bewegung: Antippen bleibt als Farbwechsel, ohne Skalierung.
    Sheet springt ohne Übergang, Schrittwechsel blenden nur über. */

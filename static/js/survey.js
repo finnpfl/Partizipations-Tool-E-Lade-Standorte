@@ -79,6 +79,7 @@ const commentField = document.getElementById("comment");
 const commentCount = document.getElementById("comment-count");
 
 const primaryButton = document.getElementById("primary-button");
+const sendHint = document.getElementById("send-hint");
 const footStatus = document.getElementById("foot-status");
 const footError = document.getElementById("foot-error");
 const openListLink = document.getElementById("open-list");
@@ -192,6 +193,9 @@ function renderFoot() {
   } else {
     footStatus.textContent = "";
   }
+
+  // Datenschutz-Kurzhinweis nur direkt vor dem Senden (#12).
+  sendHint.hidden = state.view !== "wishes";
 
   openListLink.hidden = !(state.view === "wishes" && state.sheetDetent === "small" && state.wishes.length > 0);
 
