@@ -126,6 +126,7 @@ Stand: 09.12.2026
 Angaben nach § 5 Digitale-Dienste-Gesetz (DDG)
 
 Finn Pfleging
+Adresse der Hochschule:
 c/o Frankfurt University of Applied Sciences
 Fachbereich 1 – Architektur · Bauingenieurwesen · Geomatik
 Nibelungenplatz 1
