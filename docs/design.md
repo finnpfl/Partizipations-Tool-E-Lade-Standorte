@@ -106,7 +106,7 @@ Eine Zelle kann zwei Rollen haben. Dann gilt:
 
 ### Legende und Quellen
 
-Unten links steht immer eine kleine Legende auf `surface-glass` mit genau diesen fünf Zuständen, jeweils als Mini-Zelle mit Text. Die Quellenangaben (basemap.de © GeoBasis-DE / BKG CC BY 4.0, Stadt Frankfurt DL-DE BY 2.0, Bundesnetzagentur CC BY 4.0) stehen in `caption` unten links unter der Legende, darüber die Zeile „Datenschutz · Impressum · Quellen“ (Zeilenhöhe 1,5rem, damit die Links mindestens 24px hoch antippbar sind, WCAG 2.2). Am Handy steht die Kurzform („© GeoBasis-DE/BKG · Stadt Frankfurt · BNetzA · Leaflet“, jeweils verlinkt) über die volle Breite, zusammen zwei Zeilen (auf 375px drei); ab 768px die lange Fassung, höchstens 20rem breit. Die vollständigen Angaben stehen auf der Seite Quellen (#12). Legende und Quellen halten denselben Abstand zum Kartenrand (`space-3`) und rücken mit dem Sheet nach oben.
+Unten links steht eine kleine Legende auf `surface-glass` mit genau diesen fünf Zuständen, jeweils als Mini-Zelle mit Text. Am Handy ist sie eingeklappt: Sichtbar ist nur der Knopf „Legende“ (mindestens 44 × 44px, `aria-expanded`, `aria-controls`). Antippen klappt die Liste nach oben auf, erneutes Antippen klappt sie zu; jeder Besuch beginnt eingeklappt. Ab Breakpoint `wide` (768px) ist sie immer offen, ohne Knopf (#28). Die Quellenangaben (basemap.de © GeoBasis-DE / BKG CC BY 4.0, Stadt Frankfurt DL-DE BY 2.0, Bundesnetzagentur CC BY 4.0) stehen in `caption` unten links unter der Legende, darüber die Zeile „Datenschutz · Impressum · Quellen“ (Zeilenhöhe 1,5rem, damit die Links mindestens 24px hoch antippbar sind, WCAG 2.2). Am Handy steht die Kurzform („© GeoBasis-DE/BKG · Stadt Frankfurt · BNetzA · Leaflet“, jeweils verlinkt) über die volle Breite, zusammen zwei Zeilen (auf 375px drei); ab 768px die lange Fassung, höchstens 20rem breit. Die vollständigen Angaben stehen auf der Seite Quellen (#12). Legende und Quellen halten denselben Abstand zum Kartenrand (`space-3`) und rücken mit dem Sheet nach oben.
 
 ## Layout
 
@@ -184,7 +184,7 @@ Die Bilder zeigen jede Ansicht am Handy (390 × 844 Punkte) mit der echten Hinte
 
 **Neu erzeugen** (macOS mit Google Chrome, aus dem Projektordner): `sh docs/mockups/render.sh`. Das Übersichtsbild `00-uebersicht.png` ist von Hand zusammengestellt und muss danach neu gemacht werden. Die Kacheln lädt Chrome dabei von basemap.de; Quellenangabe: © GeoBasis-DE / BKG (2026), CC BY 4.0. Die Geodaten stehen fest im Prototyp. Ändern sich `data/*.geojson`, muss der Prototyp neu aufgebaut werden.
 
-**Offen nach den Mockups:** Bei mittlerer Sheet-Höhe (Start, Danke) verdeckt die Legende rund ein Drittel der freien Karte. Vorschlag zum Entscheiden: Die Legende klappt am Handy zu einem Knopf „Legende“ zusammen, sobald das Sheet höher als „Klein“ steht.
+**Entschieden nach den Mockups (#28, 09.12.2026):** Bei mittlerer Sheet-Höhe verdeckte die Legende rund ein Drittel der freien Karte. Sie ist am Handy jetzt immer eingeklappt, unabhängig von der Sheet-Höhe (siehe „Legende und Quellen“).
 
 ## Schrift
 
@@ -310,6 +310,8 @@ Die Tokens werden als CSS-Variablen unter `:root` angelegt (`--surface`, `--bran
 }
 ```
 
+**Breakpoint `wide`: 768px.** Ab dieser Breite wird das Sheet zur Seitenleiste, die Legende ist immer offen und die Quellen stehen in der langen Fassung. Der Wert ist bewusst keine CSS-Variable: `var()` funktioniert in `@media` nicht. Er steht deshalb in `style.css` direkt in den Abfragen `@media (min-width: 768px)` und im JavaScript als `WIDE_QUERY` in `static/js/state.js`. Ein Test prüft, dass beide übereinstimmen.
+
 ### Farben im Detail
 
 Alle Kontraste nach WCAG 2.2 berechnet. „Karte“ meint die häufigste Fläche der basemap.de-Kacheln (Web Raster Grau) über Sossenheim, die Siedlungsfläche `#dddddd`. Straßen und Freiflächen sind weiß. Gemessen am 02.12.2026 an Kacheln der Zoomstufen 13, 15 und 17.
@@ -361,3 +363,4 @@ Alle Kontraste nach WCAG 2.2 berechnet. „Karte“ meint die häufigste Fläche
 - **Umsetzung #10/#11 (05.–07.12.2026, nach Handy-Test):** Einfaches Ziehen des Sheets gehört zu Version 1, Schwung und Feder kommen nach dem Go-Live. „Mittel“ zeigt mindestens 160px Inhalt. Formularfeld angetippt → Sheet „groß“. Link „Liste öffnen“ (Sheet „groß“) in Schritt 3 bei kleinem Sheet, weil die Standorttypen sonst nicht zu sehen sind. Standorttyp ohne Vorauswahl. Admin-Weg über `#admin` mit Passwortfeld (docs/schutzkonzept.md).
 - **Datenschutz, Impressum, Quellen #12 (09.12.2026):** Drei Textseiten (`/datenschutz`, `/impressum`, `/quellen`) mit demselben Stylesheet, eine Spalte von höchstens 40rem, Link „Zurück zur Karte“. Die Links dazu stehen in der Quellenangabe auf der Karte (eigene Zeile, halbfett) und im Sheet nur in der Start- und der Danke-Ansicht. Über „Antwort senden“ steht in Schritt 3 der Kurzhinweis „Wir speichern nur Rasterzellen, keine Adresse und keine IP.“ mit Link. Kommentar-Hinweis jetzt: „Bitte keine Namen oder Adressen eintragen.“
 - **Quellenangabe am Handy (09.12.2026, #12):** Neben der Legende brauchte die Quellenangabe 5 Zeilen. Jetzt steht sie unten links unter der Legende in voller Breite: Linkzeile nicht mehr fett, Leaflet am Ende der Kurzform.
+- **Legende einklappbar (09.12.2026, #28):** Am Handy eingeklappt mit Knopf „Legende“, ab 768px offen. Breakpoint `wide` als benannter Wert dokumentiert und im JavaScript als `WIDE_QUERY` geteilt. Umgesetzt mit `<button>` und `state.legendOpen` statt `<details>`: Desktop offen und Handy zu bräuchte bei `<details>` ohnehin JavaScript, und `aria-controls` braucht eine eigene Liste mit `id`.
